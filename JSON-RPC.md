@@ -85,6 +85,7 @@ Options:
  - [exporttemplate](#exporttemplate): Return encoded address for the given template.
  - [validateaddress](#validateaddress): Return information about <address>.
  - [resyncwallet](#resyncwallet): Resync wallet's transactions.
+ - [getdefirelation](#getdefirelation): Get parent address of specified address
  - [getbalance](#getbalance): Get balance of an address.
  - [listtransaction](#listtransaction): Return transactions list.
  - [sendfrom](#sendfrom): Send a transaction.
@@ -263,8 +264,8 @@ Return data about each connected network node.
 **Response:**
 ```
  "result" :
+   "peer":                              (array, required, default=RPCValid) 
    [
-     "peer":                            (object, required) 
      {
        "address": "",                   (string, required) peer address
        "services": "",                  (string, required) service
@@ -420,8 +421,8 @@ If true, list of all forks, or subscribed forks
 **Response:**
 ```
  "result" :
+   "profile":                           (array, required, default=RPCValid) fork profile list
    [
-     "profile":                         (object, required) fork profile info
      {
        "fork": "",                      (string, required) fork id with hex system
        "name": "",                      (string, required) fork name
@@ -432,7 +433,37 @@ If true, list of all forks, or subscribed forks
        "isolated": true|false,          (bool, required) is isolated
        "private": true|false,           (bool, required) is private
        "enclosed": true|false,          (bool, required) is enclosed
-       "owner": ""                      (string, required) owner's address
+       "owner": "",                     (string, required) owner's address
+       "forktype": "",                  (string, required) fork params, a json object
+       (if forktype=defi)
+       "defi":                          (object, required) Fork DeFi Parameters
+       {
+         "mintheight": 0,               (int, required) beginning mint height of DeFi, -1 means the first block after origin
+         "maxsupply": 0.0,              (double, required) the max DeFi supply in this fork
+         "coinbasetype": 0,             (uint, required) coinbase type. 0 - fixed decay(related to 'nInitCoinbasePercent', 'nCoinbaseDecayPercent', 'nDecayCycle'). 1 - specific decay(related to 'mapCoinbasePercent')
+         "decaycycle": 0,               (int, required) coinbase decay cycle in height
+         "mapcoinbasepercent":          (array, required, default=RPCValid) pairs of height - coinbase percent
+         [
+           {
+             "height": 0,               (int, required) begin height
+             "percent": 0               (uint, required) coinbase increasing ratio [0 - 100]
+           }
+         ]
+         "coinbasedecaypercent": 0,     (uint, required) compared with previous decay cycle, coinbase increasing ratio(%), 50 means decay 50%
+         "initcoinbasepercent": 0,      (uint, required) coinbase increasing ratio(%) per supply cycle in initialization
+         "rewardcycle": 0,              (int, required) generate reward cycle in height
+         "supplycycle": 0,              (int, required) supplyment changing cycle in height
+         "stakerewardpercent": 0,       (uint, required) stake reward ratio, [0 - 100] means [0% - 100%]
+         "promotionrewardpercent": 0,   (uint, required) promotion reward ratio, [0 - 100] means [0% - 100%]
+         "stakemintoken": 0.0,          (double, required) the minimum token on address can participate stake reward
+         "mappromotiontokentimes":      (array, required, default=RPCValid) in promotion computation, less than or equal to [key] amount should multiply [value] eg. [{"key": 10, "value": 5},...]
+         [
+           {
+             "token": 0,                (uint, required) promotion token
+             "times": 0                 (uint, required) promotion times
+           }
+         ]
+       }
      }
    ]
 ```
@@ -472,15 +503,15 @@ Return the list of ancestry and subline.
 ```
  "result" :
  {
+   "ancestry":                          (array, required, default=RPCValid) ancestry info
    [
-     "ancestry":                        (object, required) ancestry
      {
        "parent": "",                    (string, required) parent fork hash
        "height": 0                      (int, required) parent origin height
      }
    ]
+   "subline":                           (array, required, default=RPCValid) subline info
    [
-     "subline":                         (object, required) subline
      {
        "sub": "",                       (string, required) sub fork hash
        "height": 0                      (int, required) sub origin height
@@ -616,6 +647,7 @@ First of the list is the main block hash, others are extended blocks hash in ord
 **Response:**
 ```
  "result" :
+   "hash":                              (array, required, default=RPCValid) 
    [
      "hash": ""                         (string, required) one block hash
    ]
@@ -668,6 +700,7 @@ Return details of a block with given block-hash.
    "fork": "",                          (string, required) fork hash
    "height": 0,                         (uint, required) block height
    "txmint": "",                        (string, required) transaction mint hash
+   "tx":                                (array, required, default=RPCValid) transaction hash list
    [
      "tx": ""                           (string, required) transaction hash
    ]
@@ -727,8 +760,8 @@ Return details of a block with given block-hash.
      "lockuntil": 0,                    (uint, required) unlock time
      "anchor": "",                      (string, required) anchor hash
      "blockhash": "",                   (string, required) which block tx located in
+     "vin":                             (array, required, default=RPCValid) vin list
      [
-       "vin":                           (object, required) vin struct
        {
          "txid": "",                    (string, required) pre-vout transaction hash
          "vout": 0                      (uint, required) pre-vout number
@@ -743,8 +776,8 @@ Return details of a block with given block-hash.
      "fork": "",                        (string, required) fork hash
      "confirmations": 0                 (int, optional) confirmations
    }
+   "tx":                                (array, required, default=RPCValid) transaction hash list
    [
-     "tx":                              (object, required) transaction data
      {
        "txid": "",                      (string, required) transaction hash
        "version": 0,                    (uint, required) version
@@ -753,8 +786,8 @@ Return details of a block with given block-hash.
        "lockuntil": 0,                  (uint, required) unlock time
        "anchor": "",                    (string, required) anchor hash
        "blockhash": "",                 (string, required) which block tx located in
+       "vin":                           (array, required, default=RPCValid) vin list
        [
-         "vin":                         (object, required) vin struct
          {
            "txid": "",                  (string, required) pre-vout transaction hash
            "vout": 0                    (uint, required) pre-vout number
@@ -817,8 +850,8 @@ Otherwise,return all transaction ids and sizes in memory pool for given fork.
    (if detail=false)
    "size": 0,                           (uint, optional) transaction total size
    (if detail=true)
+   "list":                              (array, optional) transaction pool list
    [
-     "pool":                            (object, required) pool struct
      {
        "hex": "",                       (string, required) tx pool hex
        "size": 0                        (uint, required) tx pool size
@@ -881,8 +914,8 @@ Get transaction information
      "lockuntil": 0,                    (uint, required) unlock time
      "anchor": "",                      (string, required) anchor hash
      "blockhash": "",                   (string, required) which block tx located in
+     "vin":                             (array, required, default=RPCValid) vin list
      [
-       "vin":                           (object, required) vin struct
        {
          "txid": "",                    (string, required) pre-vout transaction hash
          "vout": 0                      (uint, required) pre-vout number
@@ -1055,8 +1088,8 @@ List delegate
 **Response:**
 ```
  "result" :
+   "delegate":                          (array, required, default=RPCValid) 
    [
-     "delegate":                        (object, required) 
      {
        "address": "",                   (string, required) delegate address
        "votes": 0.0                     (double, required) number of votes
@@ -1095,8 +1128,8 @@ Return Object that has pubkey as keys, associated status as values.
 **Response:**
 ```
  "result" :
+   "pubkey":                            (array, required, default=RPCValid) public key list
    [
-     "pubkey":                          (object, required) public key info
      {
        "key": "",                       (string, required) public key with hex system
        "version": 0,                    (int, required) public key version
@@ -1510,6 +1543,7 @@ Return encoded address for the given template id.
    "multisig":                          (object, required) a multiple sign template
    {
      "required": 0,                     (int, required) required weight > 0
+     "pubkeys":                         (array, required, default=RPCValid) 
      [
        "key": ""                        (string, required) public key
      ]
@@ -1518,8 +1552,8 @@ Return encoded address for the given template id.
    "weighted":                          (object, required) a weighted multiple sign template
    {
      "required": 0,                     (int, required) required weight
+     "pubkeys":                         (array, required, default=RPCValid) public keys
      [
-       "pubkey":                        (object, required) public key
        {
          "key": "",                     (string, required) public key
          "weight": 0                    (int, required) weight
@@ -1724,6 +1758,7 @@ Return information about <address>.
        "multisig":                      (object, required) multisig template struct
        {
          "required": 0,                 (int, required) required weight
+         "addresses":                   (array, required, default=RPCValid) 
          [
            "key": ""                    (string, required) public key
          ]
@@ -1752,8 +1787,8 @@ Return information about <address>.
        "weighted":                      (object, required) weighted template struct
        {
          "required": 0,                 (int, required) required weight
+         "addresses":                   (array, required, default=RPCValid) public keys
          [
-           "pubkey":                    (object, required) public key
            {
              "key": "",                 (string, required) public key
              "weight": 0                (int, required) weight
@@ -1824,6 +1859,44 @@ If (address) is specified, resync wallet's tx for the address.
 ```
 ##### [Back to top](#commands)
 ---
+### getdefirelation
+**Usage:**
+```
+        getdefirelation (-f="fork") (-a="address")
+```
+**Arguments:**
+```
+ -f="fork"                              (string, optional) fork hash
+ -a="address"                           (string, optional) wallet address
+```
+**Request:**
+```
+ "param" :
+ {
+   "fork": "",                          (string, optional) fork hash
+   "address": ""                        (string, optional) wallet address
+ }
+```
+**Response:**
+```
+ "result": "parent"                     (string, required) parent address string
+```
+**Examples:**
+```
+>> bigbang-cli getdefirelation 10g0944xkyk8ybcmzhpv86vb5777jn1sfrdf3svzqn9phxftqth7332bb
+<< 10g0944xkyk8ybcmzhpv86vb5777jn1sfrdf3svzqn9phxftqth8116bm
+
+>> curl -d '{"id":1,"method":"getbalance","jsonrpc":"2.0","params":{}}' http://127.0.0.1:9902
+<< {"id":1,"jsonrpc":"2.0","result":[{"address":"20g098nza351f53wppg0kfnsbxqf80h3x8fwp9vdmc98fbrgbv6mtjagy","avail":30.00000000,"locked":0.00000000,"unconfirmed":0.00000000}]}
+```
+**Errors:**
+```
+* {"code":-6,"message":"Invalid fork"}
+* {"code":-6,"message":"Unknown fork"}
+* {"code":-6,"message":"Invalid address"}
+```
+##### [Back to top](#commands)
+---
 ### getbalance
 **Usage:**
 ```
@@ -1849,8 +1922,8 @@ If (address) is specified, return the balance in the address.
 **Response:**
 ```
  "result" :
+   "balance":                           (array, required, default=RPCValid) 
    [
-     "balance":                         (object, required) balance info
      {
        "address": "",                   (string, required) wallet address
        "avail": 0.0,                    (double, required) balance available amount
@@ -1909,8 +1982,8 @@ If (offset) >= 0,return up to (count) most recent transactions skipping the firs
 **Response:**
 ```
  "result" :
+   "transaction":                       (array, required, default=RPCValid) 
    [
-     "transaction":                     (object, required) wallet transaction data
      {
        "txid": "",                      (string, required) transaction hash
        "fork": "",                      (string, required) fork hash
@@ -1952,7 +2025,7 @@ If (offset) >= 0,return up to (count) most recent transactions skipping the firs
 ### sendfrom
 **Usage:**
 ```
-        sendfrom <"from"> <"to"> <$amount$> ($txfee$) (-f="fork") (-d="data") (-sm="sign_m") (-ss="sign_s") (-td="sendtodata")
+        sendfrom <"from"> <"to"> <$amount$> ($txfee$) (-f="fork") (-d="data") (-sm="sign_m") (-ss="sign_s") (-td="sendtodata") (-type=type)
 
 <amount> and <txfee> are real and rounded to the nearest 0.000001
 Return transaction id
@@ -1968,6 +2041,7 @@ Return transaction id
  -sm="sign_m"                           (string, optional) exchange sign m
  -ss="sign_s"                           (string, optional) exchange sign s
  -td="sendtodata"                       (string, optional) If the 'to' address of transaction is a template, this option allows to save the template hex data. The hex data is equal output of RPC 'exporttemplate'
+ -type=type                             (uint, optional, default=0) 0: common token tx, 2: defi relation tx
 ```
 **Request:**
 ```
@@ -1981,7 +2055,8 @@ Return transaction id
    "data": "",                          (string, optional) output data
    "sign_m": "",                        (string, optional) exchange sign m
    "sign_s": "",                        (string, optional) exchange sign s
-   "sendtodata": ""                     (string, optional) If the 'to' address of transaction is a template, this option allows to save the template hex data. The hex data is equal output of RPC 'exporttemplate'
+   "sendtodata": "",                    (string, optional) If the 'to' address of transaction is a template, this option allows to save the template hex data. The hex data is equal output of RPC 'exporttemplate'
+   "type": 0                            (uint, optional, default=0) 0: common token tx, 2: defi relation tx
  }
 ```
 **Response:**
@@ -2007,6 +2082,12 @@ Return transaction id
 
 >> curl -d '{"id":53,"method":"sendfrom","jsonrpc":"2.0","params":{"from":"20r07rwj0032jssv0d3xaes1kq6z1cvjmz1jwhme0m1jf23vx48v683s3","to":"1w8ehkb2jc0qcn7wze3tv8enzzwmytn9b7n7gghwfa219rv1vhhd82n6h","amount":12.345000,"txfee":1.00000000,"sm":"1b8c6b0807472627cec2f77b2a33428539b64493f7f1b9f7be4dfbdee72f9aeb3b5763fa39ce5df2425d8d530698de9c1cea993bccfce6596901b6b8cb054103", "ss":"a51a925a50a7101ca25c8165050b61421f9e54aad5b0cfb4a4947da82f5fb62fec8e96fb80bd697db33f391bf1f875179d446ac08829f85cf8fe6483ec9acf0c","fork":"92099485ffec67128fe4dbaca96ed8faf54ccc0b4760cd0d78a3d1e051a2498f"}}' http://127.0.0.1:9902
 << {"id":53,"jsonrpc":"2.0","result":"5ce79ba78b44f8710710c8e35b8d3b725c2f994d4038b74fda84f0b061c01a76"}
+
+>> bigbang-cli sendfrom 1965p604xzdrffvg90ax9bk0q3xyqn5zz2vc9zpbe3wdswzazj7d144mm 12pseg2t39s5v8z7cqeyj4f09vcxy4jn0dge8q86bkmkr284bm7gx4dy4 1 -type=2
+<< 5f43336e0c300c03491c65d0f79ded0d864a4442f6c3eb9af3b736bf123d5aff
+
+>> curl -d '{"id":9,"method":"sendfrom","jsonrpc":"2.0","params":{"from":"1965p604xzdrffvg90ax9bk0q3xyqn5zz2vc9zpbe3wdswzazj7d144mm","to":"12pseg2t39s5v8z7cqeyj4f09vcxy4jn0dge8q86bkmkr284bm7gx4dy4","amount":1.000000,"type":2}}' http://127.0.0.1:9902
+<< {"id":9,"jsonrpc":"2.0","result":"5f43336e0c300c03491c65d0f79ded0d864a4442f6c3eb9af3b736bf123d5aff"}
 ```
 **Errors:**
 ```
@@ -2024,7 +2105,7 @@ Return transaction id
 ### createtransaction
 **Usage:**
 ```
-        createtransaction <"from"> <"to"> <$amount$> ($txfee$) (-f="fork") (-d="data")
+        createtransaction <"from"> <"to"> <$amount$> ($txfee$) (-f="fork") (-d="data") (-type=type)
 
 <amount> and <txfee> are real and rounded to the nearest 0.000001.
 Return serialized tx.
@@ -2037,6 +2118,7 @@ Return serialized tx.
  $txfee$                                (double, optional) transaction fee
  -f="fork"                              (string, optional) fork hash
  -d="data"                              (string, optional) output data
+ -type=type                             (uint, optional, default=0) 0: common token tx, 2: defi relation tx
 ```
 **Request:**
 ```
@@ -2047,7 +2129,8 @@ Return serialized tx.
    "amount": 0.0,                       (double, required) amount
    "txfee": 0.0,                        (double, optional) transaction fee
    "fork": "",                          (string, optional) fork hash
-   "data": ""                           (string, optional) output data
+   "data": "",                          (string, optional) output data
+   "type": 0                            (uint, optional, default=0) 0: common token tx, 2: defi relation tx
  }
 ```
 **Response:**
@@ -2061,6 +2144,12 @@ Return serialized tx.
 
 >> curl -d '{"id":59,"method":"createtransaction","jsonrpc":"2.0","params":{"from":"20g0753dp5b817d7v0hbag6a4neetzfdgbcyt2pkx93hrzn97epzbyn26","to":"1q71vfagprv5hqwckzbvhep0d0ct72j5j2heak2sgp4vptrtc2btdje3q","amount":1.00000000,"txfee":0.10000000,"fork":"a63d6f9d8055dc1bd7799593fb46ddc1b4e4519bd049e8eba1a0806917dcafc0","data":"12345"}}' http://127.0.0.1:9902
 << {"id":59,"jsonrpc":"2.0","result":"01000000000000002b747e24738befccff4a05c21dba749632cb8eb410233fa110e3f58a779b4325010ef45be50157453a57519929052d0818c269dee60be98958d5ab65bc7e0919810001b9c3b7aa16c6cb1bf193faf717580d03347148b2145ca98b30b1376d634c12f440420f0000000000a08601000000000002123400"}
+
+>> bigbang-cli createtransaction 1965p604xzdrffvg90ax9bk0q3xyqn5zz2vc9zpbe3wdswzazj7d144mm 12pseg2t39s5v8z7cqeyj4f09vcxy4jn0dge8q86bkmkr284bm7gx4dy4 1 -type=2
+<< 010002006334435f0000000091d2b15e9aeeb57483889873bd0aea1273c8e5bb8df436c2bd4e85060000000001ff5a3d12bf36b7f39aebc3f642444a860ded9df7d0651c49030c300c6e33435f010115b2e80b434e4bb47cecbbbd223c09db3be24aa06c1c8ba0cb9d2781208ba1e140420f000000000010270000000000000000
+
+>> curl -d '{"id":17,"method":"createtransaction","jsonrpc":"2.0","params":{"from":"1965p604xzdrffvg90ax9bk0q3xyqn5zz2vc9zpbe3wdswzazj7d144mm","to":"12pseg2t39s5v8z7cqeyj4f09vcxy4jn0dge8q86bkmkr284bm7gx4dy4","amount":1.000000,"type":2}}' http://127.0.0.1:9902
+<< {"id":17,"jsonrpc":"2.0","result":"010002006334435f0000000091d2b15e9aeeb57483889873bd0aea1273c8e5bb8df436c2bd4e85060000000001ff5a3d12bf36b7f39aebc3f642444a860ded9df7d0651c49030c300c6e33435f010115b2e80b434e4bb47cecbbbd223c09db3be24aa06c1c8ba0cb9d2781208ba1e140420f000000000010270000000000000000"}
 ```
 **Errors:**
 ```
@@ -2177,8 +2266,8 @@ List all of the addresses from pub keys and template ids
 **Response:**
 ```
  "result" :
+   "addressdata":                       (array, required, default=RPCValid) 
    [
-     "addressdata":                     (object, required) address data
      {
        "type": "",                      (string, required) type, pubkey or template
        "address": "",                   (string, required) public key or template address
@@ -2219,6 +2308,7 @@ List all of the addresses from pub keys and template ids
          "multisig":                    (object, required) multisig template struct
          {
            "required": 0,               (int, required) required weight
+           "addresses":                 (array, required, default=RPCValid) 
            [
              "key": ""                  (string, required) public key
            ]
@@ -2247,8 +2337,8 @@ List all of the addresses from pub keys and template ids
          "weighted":                    (object, required) weighted template struct
          {
            "required": 0,               (int, required) required weight
+           "addresses":                 (array, required, default=RPCValid) public keys
            [
-             "pubkey":                  (object, required) public key
              {
                "key": "",               (string, required) public key
                "weight": 0              (int, required) weight
@@ -2365,7 +2455,7 @@ Import keys and templates from an archived file to the wallet in JSON format.
 ### makeorigin
 **Usage:**
 ```
-        makeorigin <"prev"> <"owner"> <$amount$> <"name"> <"symbol"> <$reward$> <halvecycle> (-i|-noi*isolated*) (-p|-nop*private*) (-e|-noe*enclosed*)
+        makeorigin <"prev"> <"owner"> <$amount$> <"name"> <"symbol"> <$reward$> <halvecycle> ("forktype") ({defi}) (-i|-noi*isolated*) (-p|-nop*private*) (-e|-noe*enclosed*)
 
 Return hex-encoded block.
 ```
@@ -2378,6 +2468,9 @@ Return hex-encoded block.
  "symbol"                               (string, required) fork symbol
  $reward$                               (double, required) mint reward
  halvecycle                             (uint, required) halve cycle: 0: fixed reward, >0: blocks of halve cycle
+ "forktype"                             (string, optional, default="") fork type. 'defi': DeFi fork, other: common fork
+  (if forktype=defi)
+ {defi}                                 (object, optional) Fork DeFi Parameters
  -i|-noi*isolated*                      (bool, optional, default=true) is isolated
  -p|-nop*private*                       (bool, optional, default=false) is private
  -e|-noe*enclosed*                      (bool, optional, default=false) is enclosed
@@ -2393,6 +2486,36 @@ Return hex-encoded block.
    "symbol": "",                        (string, required) fork symbol
    "reward": 0.0,                       (double, required) mint reward
    "halvecycle": 0,                     (uint, required) halve cycle: 0: fixed reward, >0: blocks of halve cycle
+   "forktype": "",                      (string, optional, default="") fork type. 'defi': DeFi fork, other: common fork
+   (if forktype=defi)
+   "defi":                              (object, optional) Fork DeFi Parameters
+   {
+     "rewardcycle": 0,                  (int, required) generate reward cycle in height
+     "supplycycle": 0,                  (int, required) supplyment changing cycle in height
+     "mintheight": 0,                   (int, optional, default=-1) beginning mint height of DeFi, -1 means the first block after origin
+     "maxsupply": 0,                    (int, optional, default=-1) the max DeFi supply in this fork, -1 means no upper limit
+     "coinbasetype": 0,                 (uint, optional, default=0) coinbase type. 0 - fixed decay(related to 'nInitCoinbasePercent', 'nCoinbaseDecayPercent', 'nDecayCycle'). 1 - specific decay(related to 'mapCoinbasePercent')
+     "decaycycle": 0,                   (int, optional, default=0) coinbase decay cycle in height
+     "mapcoinbasepercent":              (array, optional) pairs of height - coinbase percent
+     [
+       {
+         "height": 0,                   (int, required) begin height
+         "percent": 0                   (uint, required) coinbase increasing ratio [0 - 100]
+       }
+     ]
+     "coinbasedecaypercent": 0,         (uint, optional, default=50) compared with previous decay cycle, coinbase increasing ratio(%), 50 means decay 50%
+     "initcoinbasepercent": 0,          (uint, optional, default=0) coinbase increasing ratio(%) per supply cycle in initialization
+     "stakerewardpercent": 0,           (uint, optional, default=50) stake reward ratio, [0 - 100] means [0% - 100%]
+     "promotionrewardpercent": 0,       (uint, optional, default=50) promotion reward ratio, [0 - 100] means [0% - 100%]
+     "stakemintoken": 0,                (uint, optional, default=0) the minimum token on address can participate stake reward
+     "mappromotiontokentimes":          (array, optional) in promotion computation, less than or equal to [key] amount should multiply [value] eg. [{"key": 10, "value": 5},...]
+     [
+       {
+         "token": 0,                    (uint, required) promotion token
+         "times": 0                     (uint, required) promotion times
+       }
+     ]
+   }
    "isolated": true|false,              (bool, optional, default=true) is isolated
    "private": true|false,               (bool, optional, default=false) is private
    "enclosed": true|false               (bool, optional, default=false) is enclosed
@@ -2419,6 +2542,9 @@ Return hex-encoded block.
 
 >> {"id":2,"method":"makeorigin","jsonrpc":"2.0","params":{"prev":"a63d6f9d8055dc1bd7799593fb46ddc1b4e4519bd049e8eba1a0806917dcafc0","owner":"1p2e0yjz5y1ga705csrzpsp1wre1vjqepkbwnpchyx2vay86wf01pz3qs","amount":1500,"name":"test-fork","symbol":"POW","reward":1,"halvecycle":0,"isolated":true,"private":false,"enclosed":true}}
 << {"id":2,"jsonrpc":"2.0","result":{"hash":"ade2a8f61082cc0b8e98581e013c52126989d5c15e5c4c6b882f76c98bc68025","hex":"010000ffc06f585ac0afdc176980a0a1ebe849d09b51e4b4c1dd46fb939579d71bdc55809d6f3da600000000000000000000000000000000000000000000000000000000000000004c8001000000e109746573742d666f726be203504f574305a46400000000000000a540420f0000000000e62101b09c0f4be5f060a380acce3f6cd83cc383b95dd69af95b323ee8b6af20dc7803010000010000000000000000000000000000000000000000000000000000000000000000000000000001b09c0f4be5f060a380acce3f6cd83cc383b95dd69af95b323ee8b6af20dc7803002f685900000000000000000000000009746573742d666f726b00004078bbc21e237d727a58de54e14a19d0244e9dd27ce7d55dfca891158913068185f3dc5b98d4e11500b7512bc8d0e8aa136b34f22f16c16be45e9650e15253980e"}}
+
+>> makeorigin 0000000006854ebdc236f48dbbe5c87312ea0abd7398888374b5ee9a5eb1d291 1965p604xzdrffvg90ax9bk0q3xyqn5zz2vc9zpbe3wdswzazj7d144mm 1500 test-fork POW 0 0 defi  '{"mintheight":100, "maxsupply": 2100000000,  "decaycycle": 12, "decaypercent":13, "coinbasedecaypercent": 11, "initcoinbasepercent": 15, "rewardcycle": 20, "supplycycle": 4, "stakerewardpercent": 26, "promotionrewardpercent": 21, "stakemintoken": 11, "mappromotiontokentimes": [{"token": 10, "times": 5}]}' -i -e -p
+<< {"hash" : "00000001bcc08068abae3260bacaab4086618a8a91f0f701890e240f037c4eff","hex" : "010000ff5a4b585f91d2b15e9aeeb57483889873bd0aea1273c8e5bb8df436c2bd4e8506000000000000000000000000000000000000000000000000000000000000000000000000cb8001000000e109746573742d666f726be203504f574307a4002f685900000000a50000000000000000a610270000000000008700000000e82101498b63009dfb70f7ee0902ba95cc171f7d7a97ff16d89fd96e1f1b9e7d5f91dac991d2b15e9aeeb57483889873bd0aea1273c8e5bb8df436c2bd4e8506000000008a000000008b01000000ec44640000000040075af0750700000f0000000b0c000000000000000000000014000000040000001a15c0d8a7000000000001000000000000000a0000000000000005000000010000015a4b585f0000000000000000000000000000000000000000000000000000000000000000000000000001498b63009dfb70f7ee0902ba95cc171f7d7a97ff16d89fd96e1f1b9e7d5f91da002f685900000000000000000000000009746573742d666f726b000040daa30a03122ae5429a0f2e065cc247ef01474581629f1ffbde5ced5c840471a8a5d9614cbae20081f02411f21741a7fd595ce3fdfb658aa115988f9e672fd40f"}
 ```
 **Errors:**
 ```
@@ -2656,6 +2782,7 @@ Return encoded address for the given template id.
    "multisig":                          (object, required) a multiple sign template
    {
      "required": 0,                     (int, required) required weight > 0
+     "pubkeys":                         (array, required, default=RPCValid) 
      [
        "key": ""                        (string, required) public key
      ]
@@ -2664,8 +2791,8 @@ Return encoded address for the given template id.
    "weighted":                          (object, required) a weighted multiple sign template
    {
      "required": 0,                     (int, required) required weight
+     "pubkeys":                         (array, required, default=RPCValid) public keys
      [
-       "pubkey":                        (object, required) public key
        {
          "key": "",                     (string, required) public key
          "weight": 0                    (int, required) weight
@@ -2759,8 +2886,8 @@ Return a JSON object representing the serialized, hex-encoded transaction.
    "lockuntil": 0,                      (uint, required) unlock time
    "anchor": "",                        (string, required) anchor hash
    "blockhash": "",                     (string, required) which block tx located in
+   "vin":                               (array, required, default=RPCValid) vin list
    [
-     "vin":                             (object, required) vin struct
      {
        "txid": "",                      (string, required) pre-vout transaction hash
        "vout": 0                        (uint, required) pre-vout number
@@ -2855,12 +2982,12 @@ Return a JSON object listing unspent utxo by user specifying arguments address, 
 ```
  "result" :
  {
+   "addresses":                         (array, required, default=RPCValid) 
    [
-     "addr":                            (object, required) 
      {
        "address": "",                   (string, required) address to list unspent
+       "unspents":                      (array, required, default=RPCValid) unspent list of address owner
        [
-         "unspent":                     (object, required) unspent data
          {
            "txid": "",                  (string, required) txid
            "out": 0,                    (uint, required) tx output point
@@ -3149,8 +3276,6 @@ Submit transaction raw data(serialized, hex-encoded) with offline signature usin
 ```
 ##### [Back to top](#commands)
 ---
-
-
 
 ## Error Code
 
