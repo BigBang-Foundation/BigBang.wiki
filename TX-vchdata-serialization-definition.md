@@ -11,8 +11,8 @@ To use TX, the following conditions must be met at the same time
 
 * byte0 ~ byte15 : UUID （RFC 4122)
 * byte16 ~ byte19 : timestamp (UTC in second)
-* byte20 : szDesc , strDescription size，if the value is 0, it is said that no strdescription field
-* If "szDesc" value is not 0, Strdescription from 21st byte，size is "szDesc". Strdescription needs to be encoded with Base64, and the encoded length cannot exceed 255 bytes.
+* byte20 : szDesc , size of Description，if the value is 0, it is said that there is no description field followed
+* If "szDesc" value is not 0, description field starting from 21st byte，size is "szDesc". description field needs to be encoded with Base64, and the encoded length cannot exceed 255 bytes.
 * Then there are user-defined data segments. It is recommended to use “MessagePack/BSON” for encapsulation
 
 **NOTE:**
