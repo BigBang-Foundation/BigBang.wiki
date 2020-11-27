@@ -51,6 +51,7 @@
  - [[Tx签名字段结构说明]]
  - [[多重签名]]
  - [如何在主链上使用Vchdata](https://github.com/BigBang-Foundation/BigBang/wiki/%E4%B8%BB%E9%93%BE%E4%B8%8A%E4%BD%BF%E7%94%A8Vchdata%E7%9A%84Demo)
+ - [[创建DeFi分支]]
 
 ## 社区参与
  - [[BigBang开源项目风格指南]]
