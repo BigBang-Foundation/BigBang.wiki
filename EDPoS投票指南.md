@@ -50,7 +50,7 @@ mpvsskey=57bdb88a874facd3c1e5dada6b6ce4d7d271a101236523b9f0fd314576c96b4d
 命令：bigbang -daemon -debug
 ```
 
-## 5. 添加DPOS挖矿模板地址（创建DPOS节点）
+## 5. 添加DPOS挖矿模板地址（创建DPOS节点） (在不同的操作系统中用不同的转义符，参见[Tips on Different OS](https://github.com/BigBang-Foundation/BigBang/wiki/JSON-RPC#tips-on-different-os))
 ```
 命令：
 bigbang addnewtemplate delegate '{"delegate": "挖矿公钥", "owner": "花费公钥【地址】"}'
@@ -82,7 +82,7 @@ bigbang sendfrom 1fyxnvvgvh6ry2znpj7z5adqt1dqce9mwz8wcj353zzahkwmm0p74y0t4 20m0b
 ```
 说明：这时候需要根据对方的EDPoS模板地址和自己的钱包地址生成一个待投票的vote模板地址，然后朝这个新生成的vote地址投票。这种投票方式可赎回，直接朝DPOS挖矿模板地址投票不可赎回
 
-1） 生成 vote 模板地址
+1） 生成 vote 模板地址 (在不同的操作系统中用不同的转义符，参见[Tips on Different OS](https://github.com/BigBang-Foundation/BigBang/wiki/JSON-RPC#tips-on-different-os))
 命令：
 bigbang addnewtemplate vote '{"delegate": "DPOS节点地址", "owner": "自己的钱包地址"}'
 
@@ -102,7 +102,7 @@ bigbang sendfrom 1tefq9nem7mdkr14gx3man2sr1bvvvfhey0evvctp3tdj6r4d279sr9p7  20w0
 ```
 说明：由于导入vote模板地址时需要加载全链的交易，所以需要时间，如果不需要导入vote模板地址，则可以采用以下方法：
 
-1） 生成 vote 模板地址
+1） 生成 vote 模板地址 (在不同的操作系统中用不同的转义符，参见[Tips on Different OS](https://github.com/BigBang-Foundation/BigBang/wiki/JSON-RPC#tips-on-different-os))
 命令：
 bigbang maketemplate vote '{"delegate": "DPOS节点地址", "owner": "自己的钱包地址"}'
 
