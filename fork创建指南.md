@@ -57,7 +57,7 @@ https://github.com/BigBang-Foundation/BigBang/releases
 }  
 ```
 
-## 添加创建支链模板
+## 添加创建支链模板 (在不同的操作系统中用不同的转义符，参见[Tips on Different OS](https://github.com/BigBang-Foundation/BigBang/wiki/JSON-RPC#tips-on-different-os))
 * 命令：./bigbang addnewtemplate fork '{"redeem":"赎回地址","fork":"上一步生成的支链 ID"}'  
 ```
 ./bigbang addnewtemplate fork "{\"redeem\":\"15wzfexznydjrsr0qwfma2ppjqs3y1krkpbdvhkme81y7wemytcaf8k28\",\"fork\":\"557384528669a894e14afe48725ef2b243f6dba3d0735b71effc21adf3bbc783\"}"  
