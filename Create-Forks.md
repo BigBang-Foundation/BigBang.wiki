@@ -60,7 +60,7 @@ https://github.com/BigBang-Foundation/BigBang/releases
 }  
 ```
 
-### Add template for creating fork chain (Use different escape character on Different OS, see[Tips on Different OS](https://github.com/BigBang-Foundation/BigBang/wiki/JSON-RPC#tips-on-different-os))
+### Add template for creating fork chain (Use different escape character on Different OS, see [Tips on Different OS](https://github.com/BigBang-Foundation/BigBang/wiki/JSON-RPC#tips-on-different-os))
 ```
 * Command:./bigbang addnewtemplate fork '{"redeem":"wallet address","fork":"fork chain ID returned in the previous operation"}'  
 
