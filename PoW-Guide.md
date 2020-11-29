@@ -104,7 +104,7 @@ testnet:if you set this parameter,it indicates that you will access the test net
 ]
 ```
 
-## 6. Import POW mining template into Wallet (Use different escape character on Different OS, see[Tips on Different OS](https://github.com/BigBang-Foundation/BigBang/wiki/JSON-RPC#tips-on-different-os))
+## 6. Import POW mining template into Wallet (Use different escape character on Different OS, see [Tips on Different OS](https://github.com/BigBang-Foundation/BigBang/wiki/JSON-RPC#tips-on-different-os))
 
 ```
 ./bigbang addnewtemplate mint '{"mint": "e2b4371f93e98245dfdf137fe0205f21f6bef6825eab49c8cef0c25e0942a541", "spent": "15wzfexznydjrsr0qwfma2ppjqs3y1krkpbdvhkme81y7wemytcaf8k28"}'
