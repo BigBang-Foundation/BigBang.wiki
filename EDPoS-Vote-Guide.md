@@ -62,7 +62,7 @@ If multiple DPOS nodes are configured on the same host,the port and rpcport para
 command: bigbang -daemon -debug
 ```
 
-## 5. Import DPOS mining template into Wallet
+## 5. Import DPOS mining template into Wallet (Use different escape character on Different OS, see [Tips on Different OS](https://github.com/BigBang-Foundation/BigBang/wiki/JSON-RPC#tips-on-different-os))
 
 ```
 command:
@@ -91,7 +91,7 @@ bigbang sendfrom 1fyxnvvgvh6ry2znpj7z5adqt1dqce9mwz8wcj353zzahkwmm0p74y0t4 20m0b
 ```
 NOTE: You need to generate a vote template address to be voted for based on the other's EDPoS template address and your wallet address,and then vote for the newly generated vote address.This voting method is redeemable. Direct voting for DPOS mining template addresses is non-redeemable.
 
-1) Generate a vote template address
+1) Generate a vote template address (Use different escape character on Different OS, see [Tips on Different OS](https://github.com/BigBang-Foundation/BigBang/wiki/JSON-RPC#tips-on-different-os))
 command:
 bigbang addnewtemplate vote '{"delegate": "The other's DPOS template address", "owner": "Your spending address/Your wallet address"}'
 
@@ -112,7 +112,7 @@ bigbang sendfrom 1tefq9nem7mdkr14gx3man2sr1bvvvfhey0evvctp3tdj6r4d279sr9p7  20w0
 ```
 NOTE: Because the whole chain of transactions needs to be loaded when importing the voice template address, it takes time. If you do not need to import the voice template address, you can use the following methods:
 
-1) Generate a vote template address
+1) Generate a vote template address (Use different escape character on Different OS, see [Tips on Different OS](https://github.com/BigBang-Foundation/BigBang/wiki/JSON-RPC#tips-on-different-os))
 command:
 bigbang maketemplate vote '{"delegate": "The other's DPOS template address", "owner": "Your spending address/Your wallet address"}'
 
