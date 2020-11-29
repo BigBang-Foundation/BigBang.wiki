@@ -1,9 +1,27 @@
 # JSON-RPC Document
 ## Introduction
 This is the detailed BigBang JSON-RPC commands document, includes format, params, examples, errors and so on.
+ - [Tips on Different OS](#tips-on-different-os)
  - [Detail Commands](#commands)
  - [Error code](#error-code)
  - [Workflow](#workflow)
+
+### Tips on Different OS
+Because different shell has different explain with quotation marks(`'` and `"`), there are some tips with JSON string in RPC commands:
+ - In BigBang client console(e.g. `bigbang-cli` or `bigbang console`), the RPC param format is same as [Detail Commands](#commands) because of `realdine lib`
+ - If call RPC in shell directly(e.g. `bigbang getbalance` or `bigbang.exe getforkheight`), there are differences with JSON string
+   + On Linux like system(Linux or macOS), it's the same as [Detail Commands](#commands) without any escape
+     
+     For example, `bigbang addnewtemplate fork '{"fork":"xxx", "redeem":"xxx"}'`
+
+   + On Windows
+     - cmd: JSON string is wrapped in double quotation marks. Use escape character `\` inside the JSON string.
+
+       For example, `bigbang addnewtemplate fork "{\"fork\":\"xxx\", \"redeem\":\"xxx\"}"`
+
+     - power shell: JSON string is wrapped in single quotation marks. Use escape character `\` inside JSON string.
+
+       For example, `bigbang addnewtemplate fork '{\"fork\":\"xxx\", \"redeem\":\"xxx\"}'`
 
 ### command line format:
 ```
