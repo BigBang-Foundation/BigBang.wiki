@@ -91,7 +91,7 @@ testnet：为测试网络参数，表示接入的是测试网络
 ]
 ```
 
-### 6. POW挖矿
+### 6. POW挖矿 (在不同的操作系统中用不同的转义符，参见[Tips on Different OS](https://github.com/BigBang-Foundation/BigBang/wiki/JSON-RPC#tips-on-different-os))
 
 ```
 ./bigbang addnewtemplate mint '{"mint": "e2b4371f93e98245dfdf137fe0205f21f6bef6825eab49c8cef0c25e0942a541", "spent": "15wzfexznydjrsr0qwfma2ppjqs3y1krkpbdvhkme81y7wemytcaf8k28"}'
