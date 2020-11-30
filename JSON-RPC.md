@@ -17,11 +17,11 @@ Because different shell has different explain with quotation marks(`'` and `"`),
    + On Windows
      - cmd: JSON string is wrapped in double quotation marks. Use escape character `\` inside the JSON string.
 
-       For example, `bigbang addnewtemplate fork "{\"fork\":\"xxx\", \"redeem\":\"xxx\"}"`
+       For example, `bigbang.exe addnewtemplate fork "{\"fork\":\"xxx\", \"redeem\":\"xxx\"}"`
 
      - power shell: JSON string is wrapped in single quotation marks. Use escape character `\` inside JSON string.
 
-       For example, `bigbang addnewtemplate fork '{\"fork\":\"xxx\", \"redeem\":\"xxx\"}'`
+       For example, `bigbang.exe addnewtemplate fork '{\"fork\":\"xxx\", \"redeem\":\"xxx\"}'`
 
 ### command line format:
 ```
