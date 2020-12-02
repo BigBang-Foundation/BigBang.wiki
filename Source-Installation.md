@@ -20,7 +20,7 @@ sudo apt install -y g++ libboost-all-dev cmake openssl libreadline-dev pkg-confi
 
 # ubuntu16.04
 sudo apt install -y libssl-dev
-sudo apt cmake
+sudo apt remove cmake
 wget https://github.com/Kitware/CMake/releases/download/v3.18.0/cmake-3.18.0-Linux-x86_64.sh
 sh cmake-3.18.0-Linux-x86_64.sh
 
