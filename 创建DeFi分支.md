@@ -9,14 +9,14 @@ makeorigin <子链Origin Block的父块的Block Hash> <该子链的owner地址> 
 
 以下是实际例子:
 
-makeorigin 0000000006854ebdc236f48dbbe5c87312ea0abd7398888374b5ee9a5eb1d291 1965p604xzdrffvg90ax9bk0q3xyqn5zz2vc9zpbe3wdswzazj7d144mm 20000000 DEFI DEFI 0 0 defi '{"mintheight": 250, "coinbasetype": 0, "decaycycle": 1036800, "coinbasedecaypercent": 50, "initcoinbasepercent": 10, "rewardcycle": 1440, "supplycycle": 43200, "maxsupply": 1000000000, "stakerewardpercent": 50, "promotionrewardpercent": 50, "stakemintoken": 100, "mappromotiontokentimes": [{"key":10000, "value":10}]}'
+makeorigin 0000000006854ebdc236f48dbbe5c87312ea0abd7398888374b5ee9a5eb1d291 1965p604xzdrffvg90ax9bk0q3xyqn5zz2vc9zpbe3wdswzazj7d144mm 20000000 DEFI DEFI 0 0 defi '{"mintheight": 250, "coinbasetype": 0, "decaycycle": 1036800, "coinbasedecaypercent": 50, "initcoinbasepercent": 10, "rewardcycle": 1440, "supplycycle": 43200, "maxsupply": 1000000000, "stakerewardpercent": 50, "promotionrewardpercent": 50, "stakemintoken": 100, "mappromotiontokentimes": [{"token":10000, "times":10}]}'
 
 ### coinbasetype=1，指定衰减周期
 makeorigin <子链Origin Block的父块的Block Hash> <该子链的owner地址> <该子链的初始发行数量amount> <该子链的分支名（唯一）> <该子链的符号名(symbol)> <该子链的挖矿奖励数额> 0 defi '{"mintheight": 挖矿高度（需要项目方填写）, "coinbasetype": 1(衰减类型，1表示指定衰减周期),"mapcoinbasepercent":[{"height":10000, "percent":10},{"height":20000, "percent":8}]（10000高度以下，每个supplycycle周期的挖矿奖励为10%，10000-20000是8%）, "rewardcycle": 1440（奖励周期，高度描述，这里是一天，60\*24）, "supplycycle": 43200（基数增长周期，高度描述，60\*24\*30）, "maxsupply": 1000000000（总发行上限，10个亿）, "stakerewardpercent": 50（持币奖励百分比，这里是50%）, "promotionrewardpercent": 50（推广奖励百分比，这里是50%）, "stakemintoken": 100（参与持币量排名的最小准入量）, "mappromotiontokentimes": [{"token":10000, "times":10}]}（推广收益的公式参数，当前表示小于等于10000币量的部分乘以10）'
 
 以下是实际例子:
 
-makeorigin 0000000006854ebdc236f48dbbe5c87312ea0abd7398888374b5ee9a5eb1d291 1965p604xzdrffvg90ax9bk0q3xyqn5zz2vc9zpbe3wdswzazj7d144mm 20000000 DEFI DEFI 0 0 defi '{"mintheight": 250, "coinbasetype": 1, "mapcoinbasepercent":[{"height":10000, "percent":10},{"height":20000, "percent":8}] "rewardcycle": 1440, "supplycycle": 43200, "maxsupply": 1000000000, "stakerewardpercent": 50, "promotionrewardpercent": 50, "stakemintoken": 100, "mappromotiontokentimes": [{"key":10000, "value":10}]}'
+makeorigin 0000000006854ebdc236f48dbbe5c87312ea0abd7398888374b5ee9a5eb1d291 1965p604xzdrffvg90ax9bk0q3xyqn5zz2vc9zpbe3wdswzazj7d144mm 20000000 DEFI DEFI 0 0 defi '{"mintheight": 250, "coinbasetype": 1, "mapcoinbasepercent":[{"height":10000, "percent":10},{"height":20000, "percent":8}] "rewardcycle": 1440, "supplycycle": 43200, "maxsupply": 1000000000, "stakerewardpercent": 50, "promotionrewardpercent": 50, "stakemintoken": 100, "mappromotiontokentimes": [{"token":10000, "times":10}]}'
 
 ## 添加该子链的Fork模板
 
