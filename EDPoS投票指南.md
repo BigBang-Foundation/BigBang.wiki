@@ -147,7 +147,7 @@ bigbang sendfrom 1tefq9nem7mdkr14gx3man2sr1bvvvfhey0evvctp3tdj6r4d279sr9p7  20w0
 4) 总TOKEN数量为链总共发行的TOKEN数，随块高增涨而增加，可根据TOKEN发布规则计算出某块高的总TOKEN数量
 ```
 
-## EDPoS投票计算方法
+## 8. EDPoS投票计算方法
 
 如果交易的sendTo是VOTE模板地址，则sendTo对应的delegate模板地址的投票量增加交易TOKEN数；
 如果交易的源地址为VOTE模板地址，则源地址对应的delegate模板地址的投票量将减去交易TOKEN数和费率；
@@ -164,7 +164,7 @@ endif
 
 
 
-## 8. Q&A  
+## 9. Q&A  
 
 ```
 1) POW出块到多少高度，DPOS可以开始出块？这是基于什么原理设置的？    
