@@ -1,4 +1,4 @@
-# 创建DeFi分支的步骤
+# 创建DeFi分支
 
 ## 首先通过MakeOrigin创建DeFi子链的Origin Block
 
