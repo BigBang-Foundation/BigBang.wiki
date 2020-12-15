@@ -1,4 +1,5 @@
  - [创建DeFi分支](#创建DeFi分支)
+ - [设置挖矿高度](#设置挖矿高度)
  - [DeFi绑定关系交易](#DeFi绑定关系交易)
 
 # 创建DeFi分支
@@ -36,6 +37,25 @@ sendfrom <有余额创建分支的地址> <addnewtemplate fork返回的模板地
 以下是实际例子
 
 sendfrom 1965p604xzdrffvg90ax9bk0q3xyqn5zz2vc9zpbe3wdswzazj7d144mm  [addnewtemplate fork返回的模板地址] 100000 -d=[makeorigin返回的Hex字符串]
+
+---
+
+# 设置挖矿高度
+
+## 版本号
+v2.2.5以上版本
+
+## 要求
+当创建DeFi分支时，指定mintheight为0表示立即挖矿。未指定mintheight或者指定其为-1，表示暂不挖矿，可以在将来用一笔特殊交易触发挖矿
+
+## 触发挖矿交易
+ - 当mintheight未指定或其值为-1
+ - 由fork的owner发起一笔交易。from是owner，to也是owner，fork是该DeFi的forkid，type=3，mintheight设置为开始挖矿高度
+ - 这种类型的交易最多只能设置一次
+ - mintheight的高度必须大于当前分支的高度。如果该交易上链时，mintheight <= 当前的分支高度，会从txpool中删除不能上链
+ - RPC示例：sendfrom owner owner 0.01 -f=forkid -type=3 -mintheight=height
+
+---
 
 # DeFi绑定关系交易
 
