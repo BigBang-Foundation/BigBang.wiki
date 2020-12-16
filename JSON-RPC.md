@@ -3930,7 +3930,7 @@ Submit transaction raw data(serialized, hex-encoded) with offline signature usin
 ### Create fork
  1. Create fork data： [makeorigin](#makeorigin), will return a new fork origin **BLOCK HASH** and a **DATA**
  2. Create fork template: [Create template](#create-template)(`type` = **"fork"**, `fork` = **BLOCK HASH** in step 1), will return a **TEMPLATE ADDRESS**
- 3. Create transaction: [Create Transaction](#create-transaction)(`to` = **TEMPLATE ADDRESS** in step 2, `data` = **DATA** in step 1)
+ 3. Create transaction: [Create Transaction](#create-transaction)(`to` = **TEMPLATE ADDRESS** in step 2, `data` = **DATA** in step 1, `amount` = 10000)
 
 ### Create DPOS
  1. Create a new key by [getnewkey](#getnewkey) called **DPOS OWNER KEY**
