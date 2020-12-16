@@ -6,6 +6,8 @@ This is the detailed BigBang JSON-RPC commands document, includes format, params
  - [Error code](#error-code)
  - [Workflow](#workflow)
 
+---
+
 ### Tips on Different OS
 Because different shell has different explain with quotation marks(`'` and `"`), there are some tips with JSON string in RPC commands:
  - In BigBang client console(e.g. `bigbang-cli` or `bigbang console`), the RPC param format is same as [Detail Commands](#commands) because of `realdine lib`
@@ -22,6 +24,8 @@ Because different shell has different explain with quotation marks(`'` and `"`),
      - power shell: JSON string is wrapped in single quotation marks. Use escape character `\` inside JSON string.
 
        For example, `bigbang.exe addnewtemplate fork '{\"fork\":\"xxx\", \"redeem\":\"xxx\"}'`
+
+---
 
 ### command line format:
 ```
@@ -43,8 +47,9 @@ Options:
   -checkrepair                          Check and repair database
   -onlycheck                            Only check database and blockfile
   -blocknotify                          Execute command when the best block changes (%s in cmd is replaced by block hash)
-  -logfilesize=<size>                   Log file size(M) (default: 10M)
+  -logfilesize=<size>                   Log file size(M) (default: 200M)
   -loghistorysize=<size>                Log history size(M) (default: 2048M)
+  -addrtxindex                          Launch server without address txindex
   -rpcport=port                         Listen for JSON-RPC connections on <port> (default: 9902 or testnet: 9904))
   -rpclisten                            Accept RPC IPv4 and IPv6 connections (default: 0)
   -rpclisten4                           Accept RPC IPv4 connections (default: 0)
@@ -91,6 +96,7 @@ Options:
 ### Wallet
  - [listkey](#listkey): Return Object that has pubkey as keys, associated status as values.
  - [getnewkey](#getnewkey): Return a new pubkey for receiving payments.
+ - [removekey](#removekey): Remove Key in Wallet.
  - [encryptkey](#encryptkey): Changes the passphrase for <oldpassphrase> to <passphrase>
  - [lockkey](#lockkey): Removes the encryption key from memory, locking the key.
  - [unlockkey](#unlockkey): Unlock the key.
@@ -101,8 +107,8 @@ Options:
  - [addnewtemplate](#addnewtemplate): Return encoded address for the given template id.
  - [importtemplate](#importtemplate): Return encoded address for the given template.
  - [exporttemplate](#exporttemplate): Return encoded address for the given template.
+ - [removetemplate](#removetemplate): Remove template in Wallet.
  - [validateaddress](#validateaddress): Return information about <address>.
- - [resyncwallet](#resyncwallet): Resync wallet's transactions.
  - [getdefirelation](#getdefirelation): Get parent address of specified address
  - [getbalance](#getbalance): Get balance of an address.
  - [listtransaction](#listtransaction): Return transactions list.
@@ -117,12 +123,17 @@ Options:
 ### Util
  - [verifymessage](#verifymessage): Verify a signed message
  - [makekeypair](#makekeypair): Make a public/private key pair.
+ - [getpubkey](#getpubkey): Return public key by address or private key.
  - [getpubkeyaddress](#getpubkeyaddress): Return encoded address for the given public key.
  - [gettemplateaddress](#gettemplateaddress): Return encoded address for the given template id.
  - [maketemplate](#maketemplate): Return encoded address for the given template id.
  - [decodetransaction](#decodetransaction): Return a JSON object representing the serialized, hex-encoded transaction.
  - [gettxfee](#gettxfee): Return TxFee for vchData Hex data
+ - [makesha256](#makesha256): Make sha256
+ - [aesencrypt](#aesencrypt): aes encrypt
+ - [aesdecrypt](#aesdecrypt): aes decrypt
  - [listunspent](#listunspent): Return a JSON object listing unspent utxo by user specifying arguments address, fork(optional, main fork by default), maximum unspents(optional, 3 by default) and an input file containing list of multiple addresses(optional, plain text file name must be absolute path, one line only contains one wallet address with maximum of 10,000 lines). You may specify one wallet address in RPC command line with or without a text file name, core wallet will return all unspent utxos in a single batch operation.
+ - [listunspentold](#listunspentold): Return a JSON object listing unspent utxo by user specifying arguments address, fork(optional, main fork by default), maximum unspents(optional, 3 by default) and an input file containing list of multiple addresses(optional, plain text file name must be absolute path, one line only contains one wallet address with maximum of 10,000 lines). You may specify one wallet address in RPC command line with or without a text file name, core wallet will return all unspent utxos in a single batch operation.
 ### Mint
  - [getwork](#getwork): Get mint work
  - [submitwork](#submitwork): Submit mint work
@@ -452,11 +463,14 @@ If true, list of all forks, or subscribed forks
        "private": true|false,           (bool, required) is private
        "enclosed": true|false,          (bool, required) is enclosed
        "owner": "",                     (string, required) owner's address
+       "createtxid": "",                (string, required) create fork txid
+       "forkheight": 0,                 (int, required) fork height
+       "parentfork": "",                (string, required) parent fork
        "forktype": "",                  (string, required) fork params, a json object
        (if forktype=defi)
        "defi":                          (object, required) Fork DeFi Parameters
        {
-         "mintheight": 0,               (int, required) beginning mint height of DeFi, -1 means the first block after origin
+         "mintheight": 0,               (int, required) beginning mint height of DeFi, 0 means the first block after origin, -1 means not confirmed mint height(mint height depends on confirm tx of owner)
          "maxsupply": 0.0,              (double, required) the max DeFi supply in this fork
          "coinbasetype": 0,             (uint, required) coinbase type. 0 - fixed decay(related to 'nInitCoinbasePercent', 'nCoinbaseDecayPercent', 'nDecayCycle'). 1 - specific decay(related to 'mapCoinbasePercent')
          "decaycycle": 0,               (int, required) coinbase decay cycle in height
@@ -488,10 +502,10 @@ If true, list of all forks, or subscribed forks
 **Examples:**
 ```
 >> bigbang-cli listfork
-<< [{"fork":"a63d6f9d8055dc1bd7799593fb46ddc1b4e4519bd049e8eba1a0806917dcafc0","name":"BigBang Network","symbol":"BIG","amount":100000000.000000,"reward":15,"halvecycle":0,"isolated":true,"private":false,"enclosed":false,"owner":"1mjw7aa0s7v9sv7x3thvcexxzjz4tq82j5qc12dy29ktqy84haa0j7dwb"}]
+<< [{"fork":"00000023e3f9ba506f2ee2f96869f54eb4f23f3141471d57cad55b78ace699ff","name":"BigBang Network","symbol":"BIG","amount":100000000.000000,"reward":15,"halvecycle":0,"isolated":true,"private":false,"enclosed":false,"owner":"1mjw7aa0s7v9sv7x3thvcexxzjz4tq82j5qc12dy29ktqy84haa0j7dwb","createtxid":"5fcef9b220f234b1b1356d545877e55551728bae8484e4a68d425d9242c6860c","forkheight":34,"parentfork":"0000000006854ebdc236f48dbbe5c87312ea0abd7398888374b5ee9a5eb1d291","forktype":"common"}]
 
 >> {"id":69,"method":"listfork","jsonrpc":"2.0","params":{}}
-<< {"id":69,"jsonrpc":"2.0","result":[{"fork":"a63d6f9d8055dc1bd7799593fb46ddc1b4e4519bd049e8eba1a0806917dcafc0","name":"BigBang Network","symbol":"BIG","amount":100000000.000000,"reward":15,"halvecycle":0,"isolated":true,"private":false,"enclosed":false,"owner":"1mjw7aa0s7v9sv7x3thvcexxzjz4tq82j5qc12dy29ktqy84haa0j7dwb"}]}
+<< {"id":69,"jsonrpc":"2.0","result":[{"fork":"00000023e3f9ba506f2ee2f96869f54eb4f23f3141471d57cad55b78ace699ff","name":"BigBang Network","symbol":"BIG","amount":100000000.000000,"reward":15,"halvecycle":0,"isolated":true,"private":false,"enclosed":false,"owner":"1mjw7aa0s7v9sv7x3thvcexxzjz4tq82j5qc12dy29ktqy84haa0j7dwb","createtxid":"5fcef9b220f234b1b1356d545877e55551728bae8484e4a68d425d9242c6860c","forkheight":34,"parentfork":"0000000006854ebdc236f48dbbe5c87312ea0abd7398888374b5ee9a5eb1d291","forktype":"common"}]}
 ```
 **Errors:**
 ```
@@ -841,7 +855,7 @@ Return details of a block with given block-hash.
 ### gettxpool
 **Usage:**
 ```
-        gettxpool (-f="fork") (-d|-nod*detail*)
+        gettxpool (-f="fork") (-a="address") (-d|-nod*detail*) (-o=getoffset) (-n=getcount)
 
 If detail==0, return the count and total size of txs for given fork.
 Otherwise,return all transaction ids and sizes in memory pool for given fork.
@@ -849,14 +863,20 @@ Otherwise,return all transaction ids and sizes in memory pool for given fork.
 **Arguments:**
 ```
  -f="fork"                              (string, optional) fork hash
+ -a="address"                           (string, optional) address
  -d|-nod*detail*                        (bool, optional, default=false) get detail or not
+ -o=getoffset                           (int, optional, default=0) get offset, If not set, from 0
+ -n=getcount                            (int, optional, default=20) get count, 0 is all
 ```
 **Request:**
 ```
  "param" :
  {
    "fork": "",                          (string, optional) fork hash
-   "detail": true|false                 (bool, optional, default=false) get detail or not
+   "address": "",                       (string, optional) address
+   "detail": true|false,                (bool, optional, default=false) get detail or not
+   "getoffset": 0,                      (int, optional, default=0) get offset, If not set, from 0
+   "getcount": 0                        (int, optional, default=20) get count, 0 is all
  }
 ```
 **Response:**
@@ -871,7 +891,12 @@ Otherwise,return all transaction ids and sizes in memory pool for given fork.
    "list":                              (array, optional) transaction pool list
    [
      {
-       "hex": "",                       (string, required) tx pool hex
+       "txid": "",                      (string, required) txid
+       "txtype": "",                    (string, required) tx type
+       "from": "",                      (string, required) from address
+       "to": "",                        (string, required) to address
+       "amount": 0.0,                   (double, required) amount
+       "txfee": 0.0,                    (double, required) tx fee
        "size": 0                        (uint, required) tx pool size
      }
    ]
@@ -1208,6 +1233,47 @@ Return a new pubkey for receiving payments.
 ```
 ##### [Back to top](#commands)
 ---
+### removekey
+**Usage:**
+```
+        removekey <"pubkey"> ("passphrase") (-s|-nos*synctx*)
+
+Remove Key in Wallet.
+```
+**Arguments:**
+```
+ "pubkey"                               (string, required) public key or pubkey address
+ "passphrase"                           (string, optional) passphrase
+ -s|-nos*synctx*                        (bool, optional, default=true) sync tx or not
+```
+**Request:**
+```
+ "param" :
+ {
+   "pubkey": "",                        (string, required) public key or pubkey address
+   "passphrase": "",                    (string, optional) passphrase
+   "synctx": true|false                 (bool, optional, default=true) sync tx or not
+ }
+```
+**Response:**
+```
+ "result": "pubkey"                     (string, required) public key
+```
+**Examples:**
+```
+>> bigbang-cli removekey f4124c636d37b1308ba95c14b2487134030d5817f7fa93f11bcbc616aab7c3b9 123
+<< f4124c636d37b1308ba95c14b2487134030d5817f7fa93f11bcbc616aab7c3b9
+
+>> curl -d '{"id":7,"method":"removekey","jsonrpc":"2.0","params":{"pubkey":"f4124c636d37b1308ba95c14b2487134030d5817f7fa93f11bcbc616aab7c3b9","passphrase":"123"}}' http://127.0.0.1:9902
+<< {"id":7,"jsonrpc":"2.0","result":"f4124c636d37b1308ba95c14b2487134030d5817f7fa93f11bcbc616aab7c3b9"}
+```
+**Errors:**
+```
+* {"code":-6,"message":"Passphrase must be nonempty"}
+* {"code":-401,"message":"Failed remove key."}
+```
+##### [Back to top](#commands)
+---
 ### encryptkey
 **Usage:**
 ```
@@ -1352,7 +1418,7 @@ Add a private key to your wallet.
 ```
  "privkey"                              (string, required) private key
  "passphrase"                           (string, required) passphrase
- -s|-nos*synctx*                        (bool, optional, default=true) sync tx or not
+ -s|-nos*synctx*                        (bool, optional, default=false) sync tx or not
 ```
 **Request:**
 ```
@@ -1360,7 +1426,7 @@ Add a private key to your wallet.
  {
    "privkey": "",                       (string, required) private key
    "passphrase": "",                    (string, required) passphrase
-   "synctx": true|false                 (bool, optional, default=true) sync tx or not
+   "synctx": true|false                 (bool, optional, default=false) sync tx or not
  }
 ```
 **Response:**
@@ -1387,19 +1453,21 @@ Add a private key to your wallet.
 ### importpubkey
 **Usage:**
 ```
-        importpubkey <"pubkey">
+        importpubkey <"pubkey"> (-s|-nos*synctx*)
 
 Add a public key to your wallet.
 ```
 **Arguments:**
 ```
  "pubkey"                               (string, required) private key
+ -s|-nos*synctx*                        (bool, optional, default=false) sync tx or not
 ```
 **Request:**
 ```
  "param" :
  {
-   "pubkey": ""                         (string, required) private key
+   "pubkey": "",                        (string, required) private key
+   "synctx": true|false                 (bool, optional, default=false) sync tx or not
  }
 ```
 **Response:**
@@ -1432,14 +1500,14 @@ Reveal the serialized key corresponding to <pubkey>.
 **Arguments:**
 ```
  "pubkey"                               (string, required) public key data
- -s|-nos*synctx*                        (bool, optional, default=true) sync tx or not
+ -s|-nos*synctx*                        (bool, optional, default=false) sync tx or not
 ```
 **Request:**
 ```
  "param" :
  {
    "pubkey": "",                        (string, required) public key data
-   "synctx": true|false                 (bool, optional, default=true) sync tx or not
+   "synctx": true|false                 (bool, optional, default=false) sync tx or not
  }
 ```
 **Response:**
@@ -1503,7 +1571,7 @@ Reveal the serialized key corresponding to <pubkey>.
 ### addnewtemplate
 **Usage:**
 ```
-        addnewtemplate <"type"> <{delegate}>|<{vote}>|<{fork}>|<{mint}>|<{multisig}>|<{weighted}>|<{exchange}>|<{payment}> (*synctx*)
+        addnewtemplate <"type"> <{delegate}>|<{vote}>|<{fork}>|<{mint}>|<{multisig}>|<{weighted}>|<{exchange}>|<{payment}>|<{dexorder}>|<{dexmatch}>|<{dexbbcmap}> (*synctx*)
 
 Return encoded address for the given template id.
 ```
@@ -1526,7 +1594,13 @@ Return encoded address for the given template id.
  {exchange}                             (object, required) a exchange template
   (if type=payment)
  {payment}                              (object, required) a payment template
- *synctx*                               (bool, optional, default=true) sync tx or not
+  (if type=dexorder)
+ {dexorder}                             (object, required) a dex order template
+  (if type=dexmatch)
+ {dexmatch}                             (object, required) a dex match template
+  (if type=dexbbcmap)
+ {dexbbcmap}                            (object, required) a dex bbc map template
+ *synctx*                               (bool, optional, default=false) sync tx or not
 ```
 **Request:**
 ```
@@ -1598,7 +1672,44 @@ Return encoded address for the given template id.
      "amount": 0,                       (int, required) amount
      "pledge": 0                        (int, required) pledge
    }
-   "synctx": true|false                 (bool, optional, default=true) sync tx or not
+   (if type=dexorder)
+   "dexorder":                          (object, required) a dex order template
+   {
+     "seller_address": "",              (string, required) seller address
+     "coinpair": "",                    (string, required) coin pair
+     "price": 0.0,                      (double, required) price
+     "fee": 0.0,                        (double, required) fee
+     "recv_address": "",                (string, required) receive address
+     "valid_height": 0,                 (int, required) valid height
+     "match_address": "",               (string, required) match address
+     "deal_address": "",                (string, required) deal address
+     "timestamp": 0                     (uint, required) timestamp
+   }
+   (if type=dexmatch)
+   "dexmatch":                          (object, required) a dex match template
+   {
+     "match_address": "",               (string, required) match address
+     "coinpair": "",                    (string, required) coin pair
+     "final_price": 0.0,                (double, required) final price
+     "match_amount": 0.0,               (double, required) match amount
+     "fee": 0.0,                        (double, required) fee
+     "secret_hash": "",                 (string, required) sha256 hash
+     "secret_enc": "",                  (string, required) secret encryption
+     "seller_order_address": "",        (string, required) seller order address
+     "seller_address": "",              (string, required) seller address
+     "seller_deal_address": "",         (string, required) seller deal address
+     "seller_valid_height": 0,          (int, required) seller valid height
+     "buyer_address": "",               (string, required) buyer address
+     "buyer_amount": "",                (string, required) buyer match amount
+     "buyer_secret_hash": "",           (string, required) buyer secret hash
+     "buyer_valid_height": 0            (int, required) buyer valid height
+   }
+   (if type=dexbbcmap)
+   "dexbbcmap":                         (object, required) a dex bbc map template
+   {
+     "owner": ""                        (string, required) owner address
+   }
+   "synctx": true|false                 (bool, optional, default=false) sync tx or not
  }
 ```
 **Response:**
@@ -1620,6 +1731,14 @@ Return encoded address for the given template id.
 >> bigbang-cli addnewtemplate multisig '{"required": 1, "pubkeys": ["2e05c9ee45fdf58f7b007458298042fc3d3ad416a2f9977ace16d14164a3e882", "f4124c636d37b1308ba95c14b2487134030d5817f7fa93f11bcbc616aab7c3b9"]}'
 
 >> bigbang-cli addnewtemplate weighted '{"required": 1, "pubkeys": [{"key":"2e05c9ee45fdf58f7b007458298042fc3d3ad416a2f9977ace16d14164a3e882", "weight": 1},{"key": "f4124c636d37b1308ba95c14b2487134030d5817f7fa93f11bcbc616aab7c3b9", "weight": 2}]}'
+
+>> bigbang-cli addnewtemplate vote '{"delegate": "20m01802pgptaswc5b2dq09kmj10ns88bn69q0msrnz64mtypx4xm5sff", "owner": "1j6x8vdkkbnxe8qwjggfan9c8m8zhmez7gm3pznsqxgch3eyrwxby8eda"}'
+
+>> bigbang-cli addnewtemplate dexorder '{"seller_address":"1jv78wjv22hmzcwv07bkkphnkj51y0kjc7g9rwdm05erwmr2n8tvh8yjn","coinpair":"BBC/MKF","price":10,"fee": 0.002,"recv_address":"1jv78wjv22hmzcwv07bkkphnkj51y0kjc7g9rwdm05erwmr2n8tvh8yjn","valid_height": 300,"match_address": "15cx56x0gtv44bkt21yryg4m6nn81wtc7gkf6c9vwpvq1cgmm8jm7m5kd","deal_address": "1f2b2n3asbm2rb99fk1c4wp069d0z91enxdz8kmqmq7f0w8tzw64hdevb","timestamp":1234}'
+
+>> bigbang-cli addnewtemplate dexmatch '{"match_address": "15cx56x0gtv44bkt21yryg4m6nn81wtc7gkf6c9vwpvq1cgmm8jm7m5kd","coinpair":"BBC/MKF","final_price":10,"match_amount": 15,"fee": 0.002,"secret_hash":"41f73534701f620ee8f48ecd61bb422fa9243ccc6ddda5e806f5858121c47268","secret_enc": "42f30c39231e1a518e437df6a71e26535ef65f852fb879157bf9903b7d8065edc66eacec81eaef841c1052978b01340e","seller_order_address": "2140c6rd39hpdmgv9m1m80h738gz4f2c0kmpvn707p04c7x1kcb8gawj6","seller_address": "1jv78wjv22hmzcwv07bkkphnkj51y0kjc7g9rwdm05erwmr2n8tvh8yjn","seller_deal_address": "1f2b2n3asbm2rb99fk1c4wp069d0z91enxdz8kmqmq7f0w8tzw64hdevb","seller_valid_height": 300,"buyer_address": "1njqk8wmenyvqs4cz7d8b9pjc6tsdhxtzza050a2n02eqpfcr22ggqg47","buyer_amount": "150","buyer_secret_hash":"dfa313257be0216a498d2eb6e5a1939eb6168d4a9e3356cc20fb957d030b1ac5","buyer_valid_height":320}'
+
+>> bigbang-cli addnewtemplate dexbbcmap '{"owner": "1j6x8vdkkbnxe8qwjggfan9c8m8zhmez7gm3pznsqxgch3eyrwxby8eda"}'
 ```
 **Errors:**
 ```
@@ -1643,14 +1762,14 @@ Return encoded address for the given template.
 **Arguments:**
 ```
  "data"                                 (string, required) template data
- -s|-nos*synctx*                        (bool, optional, default=true) sync tx or not
+ -s|-nos*synctx*                        (bool, optional, default=false) sync tx or not
 ```
 **Request:**
 ```
  "param" :
  {
    "data": "",                          (string, required) template data
-   "synctx": true|false                 (bool, optional, default=true) sync tx or not
+   "synctx": true|false                 (bool, optional, default=false) sync tx or not
  }
 ```
 **Response:**
@@ -1707,6 +1826,42 @@ Return encoded address for the given template.
 ```
 * {"code":-6,"message":"Invalid address"}
 * {"code":-401,"message":"Unkown template"}
+```
+##### [Back to top](#commands)
+---
+### removetemplate
+**Usage:**
+```
+        removetemplate <"address">
+
+Remove template in Wallet.
+```
+**Arguments:**
+```
+ "address"                              (string, required) template address
+```
+**Request:**
+```
+ "param" :
+ {
+   "address": ""                        (string, required) template address
+ }
+```
+**Response:**
+```
+ "result": "result"                     (string, required) remove result
+```
+**Examples:**
+```
+>> bigbang-cli removetemplate 20m01gbqzmw3nvndx684nsxp1z3tcy4rg0715tgc9sraxd7m56ydttama
+<< Success
+
+>> curl -d '{"id":7,"method":"removetemplate","jsonrpc":"2.0","params":{"address":"20m01gbqzmw3nvndx684nsxp1z3tcy4rg0715tgc9sraxd7m56ydttama"}}' http://127.0.0.1:9902
+<< {"id":7,"jsonrpc":"2.0","result":"Success"}
+```
+**Errors:**
+```
+* {"code":-401,"message":"Failed remove template."}
 ```
 ##### [Back to top](#commands)
 ---
@@ -1801,6 +1956,43 @@ Return information about <address>.
          "amount": 0,                   (int, required) amount
          "pledge": 0                    (int, required) pledge
        }
+       (if type=dexorder)
+       "dexorder":                      (object, required) a dex order template
+       {
+         "seller_address": "",          (string, required) seller address
+         "coinpair": "",                (string, required) coin pair
+         "price": 0.0,                  (double, required) price
+         "fee": 0.0,                    (double, required) fee
+         "recv_address": "",            (string, required) receive address
+         "valid_height": 0,             (int, required) valid height
+         "match_address": "",           (string, required) match address
+         "deal_address": "",            (string, required) deal address
+         "timestamp": 0                 (uint, required) timestamp
+       }
+       (if type=dexmatch)
+       "dexmatch":                      (object, required) a dex match template
+       {
+         "match_address": "",           (string, required) match address
+         "coinpair": "",                (string, required) coin pair
+         "final_price": 0.0,            (double, required) final price
+         "match_amount": 0.0,           (double, required) match amount
+         "fee": 0.0,                    (double, required) fee
+         "secret_hash": "",             (string, required) sha256 hash
+         "secret_enc": "",              (string, required) secret encryption
+         "seller_order_address": "",    (string, required) seller order address
+         "seller_address": "",          (string, required) seller address
+         "seller_deal_address": "",     (string, required) seller deal address
+         "seller_valid_height": 0,      (int, required) seller valid height
+         "buyer_address": "",           (string, required) buyer address
+         "buyer_amount": "",            (string, required) buyer match amount
+         "buyer_secret_hash": "",       (string, required) buyer secret hash
+         "buyer_valid_height": 0        (int, required) buyer valid height
+       }
+       (if type=dexbbcmap)
+       "dexbbcmap":                     (object, required) a dex bbc map template
+       {
+         "owner": ""                    (string, required) owner address
+       }
        (if type=weighted)
        "weighted":                      (object, required) weighted template struct
        {
@@ -1834,46 +2026,6 @@ Return information about <address>.
 **Errors:**
 ```
 	none
-```
-##### [Back to top](#commands)
----
-### resyncwallet
-**Usage:**
-```
-        resyncwallet ("address")
-
-If (address) is not specified, resync wallet's tx for each address.
-If (address) is specified, resync wallet's tx for the address.
-```
-**Arguments:**
-```
- "address"                              (string, optional) tx address
-```
-**Request:**
-```
- "param" :
- {
-   "address": ""                        (string, optional) tx address
- }
-```
-**Response:**
-```
- "result": "result"                     (string, required) resync wallet result
-```
-**Examples:**
-```
->> bigbang-cli resyncwallet
-<< Resync wallet successfully.
-
->> curl -d '{"id":38,"method":"resyncwallet","jsonrpc":"2.0","params":{}}' http://127.0.0.1:9902
-<< {"id":38,"jsonrpc":"2.0","result":"Resync wallet successfully."}
-
->> bigbang-cli resyncwallet 1gbma6s21t4bcwymqz6h1dn1t7qy45019b1t00ywfyqymbvp90mqc1wmq
-```
-**Errors:**
-```
-* {"code":-6,"message":"Invalid address"}
-* {"code":-401,"message":"Failed to resync wallet tx"}
 ```
 ##### [Back to top](#commands)
 ---
@@ -1975,7 +2127,7 @@ If (address) is specified, return the balance in the address.
 ### listtransaction
 **Usage:**
 ```
-        listtransaction (-n=count) (-o=offset) (-f="fork") (-a="address")
+        listtransaction (-n=count) (-o=offset) (-f="fork") (-a="address") (-h=prevheight) (-s=prevtxseq)
 
 If (offset) < 0,return last (count) transactions,
 If (offset) >= 0,return up to (count) most recent transactions skipping the first (offset) transactions.
@@ -1984,8 +2136,10 @@ If (offset) >= 0,return up to (count) most recent transactions skipping the firs
 ```
  -n=count                               (uint, optional) transaction count. If not set, return 10 tx
  -o=offset                              (int, optional) query offset. If not set, from 0
- -f="fork"                              (string, optional) fork hash. If not set, return all local fork 10 tx
- -a="address"                           (string, optional) from address or sendto address
+ -f="fork"                              (string, optional) fork hash. If not set, default is genesis
+ -a="address"                           (string, optional) from address or sendto address. If not set, default is all wallet address
+ -h=prevheight                          (int, optional) query previous parameters: block height, if txpool is -1
+ -s=prevtxseq                           (uint, optional) query previous parameters: sequence of tx in block
 ```
 **Request:**
 ```
@@ -1993,8 +2147,10 @@ If (offset) >= 0,return up to (count) most recent transactions skipping the firs
  {
    "count": 0,                          (uint, optional) transaction count. If not set, return 10 tx
    "offset": 0,                         (int, optional) query offset. If not set, from 0
-   "fork": "",                          (string, optional) fork hash. If not set, return all local fork 10 tx
-   "address": ""                        (string, optional) from address or sendto address
+   "fork": "",                          (string, optional) fork hash. If not set, default is genesis
+   "address": "",                       (string, optional) from address or sendto address. If not set, default is all wallet address
+   "prevheight": 0,                     (int, optional) query previous parameters: block height, if txpool is -1
+   "prevtxseq": 0                       (uint, optional) query previous parameters: sequence of tx in block
  }
 ```
 **Response:**
@@ -2013,6 +2169,7 @@ If (offset) >= 0,return up to (count) most recent transactions skipping the firs
        "fee": 0.0,                      (double, required) transaction fee
        "lockuntil": 0,                  (uint, required) lockuntil
        "blockheight": 0,                (int, optional) block height
+       "txseq": 0,                      (uint, optional) tx sequence
        "from": ""                       (string, optional) from address
      }
    ]
@@ -2043,7 +2200,7 @@ If (offset) >= 0,return up to (count) most recent transactions skipping the firs
 ### sendfrom
 **Usage:**
 ```
-        sendfrom <"from"> <"to"> <$amount$> ($txfee$) (-f="fork") (-d="data") (-sm="sign_m") (-ss="sign_s") (-td="sendtodata") (-type=type)
+        sendfrom <"from"> <"to"> <$amount$> ($txfee$) (-f="fork") (-d="data") (-sm="sign_m") (-ss="sign_s") (-fd="fromdata") (-td="sendtodata") (-type=type) (-sec="signsecret") (-mintheight=mintheight) (-lh=lockheight)
 
 <amount> and <txfee> are real and rounded to the nearest 0.000001
 Return transaction id
@@ -2058,8 +2215,12 @@ Return transaction id
  -d="data"                              (string, optional) output data
  -sm="sign_m"                           (string, optional) exchange sign m
  -ss="sign_s"                           (string, optional) exchange sign s
+ -fd="fromdata"                         (string, optional) If the 'from' address of transaction is a template, this option allows to save the template hex data. The hex data is equal output of RPC 'exporttemplate'
  -td="sendtodata"                       (string, optional) If the 'to' address of transaction is a template, this option allows to save the template hex data. The hex data is equal output of RPC 'exporttemplate'
- -type=type                             (uint, optional, default=0) 0: common token tx, 2: defi relation tx
+ -type=type                             (uint, optional, default=0) 0(default): common token tx, 2: defi relation tx, 3: defi mint height tx
+ -sec="signsecret"                      (string, optional) sign secret
+ -mintheight=mintheight                 (int, optional) mint height of DeFi fork
+ -lh=lockheight                         (int, optional) lock height
 ```
 **Request:**
 ```
@@ -2073,8 +2234,12 @@ Return transaction id
    "data": "",                          (string, optional) output data
    "sign_m": "",                        (string, optional) exchange sign m
    "sign_s": "",                        (string, optional) exchange sign s
+   "fromdata": "",                      (string, optional) If the 'from' address of transaction is a template, this option allows to save the template hex data. The hex data is equal output of RPC 'exporttemplate'
    "sendtodata": "",                    (string, optional) If the 'to' address of transaction is a template, this option allows to save the template hex data. The hex data is equal output of RPC 'exporttemplate'
-   "type": 0                            (uint, optional, default=0) 0: common token tx, 2: defi relation tx
+   "type": 0,                           (uint, optional, default=0) 0(default): common token tx, 2: defi relation tx, 3: defi mint height tx
+   "signsecret": "",                    (string, optional) sign secret
+   "mintheight": 0,                     (int, optional) mint height of DeFi fork
+   "lockheight": 0                      (int, optional) lock height
  }
 ```
 **Response:**
@@ -2106,6 +2271,12 @@ Return transaction id
 
 >> curl -d '{"id":9,"method":"sendfrom","jsonrpc":"2.0","params":{"from":"1965p604xzdrffvg90ax9bk0q3xyqn5zz2vc9zpbe3wdswzazj7d144mm","to":"12pseg2t39s5v8z7cqeyj4f09vcxy4jn0dge8q86bkmkr284bm7gx4dy4","amount":1.000000,"type":2}}' http://127.0.0.1:9902
 << {"id":9,"jsonrpc":"2.0","result":"5f43336e0c300c03491c65d0f79ded0d864a4442f6c3eb9af3b736bf123d5aff"}
+
+>> bigbang-cli sendfrom 1965p604xzdrffvg90ax9bk0q3xyqn5zz2vc9zpbe3wdswzazj7d144mm 1965p604xzdrffvg90ax9bk0q3xyqn5zz2vc9zpbe3wdswzazj7d144mm 1 -f=00000001aeb53fd1f94825d758ee130f3de63ac235a3744240af15200a6fe07b -type=3 -mintheight=20
+<< 5f43336e0c300c03491c65d0f79ded0d864a4442f6c3eb9af3b736bf123d5aff
+
+>> bigbang-cli sendfrom 1965p604xzdrffvg90ax9bk0q3xyqn5zz2vc9zpbe3wdswzazj7d144mm 1ae0mjxfcw0vn90r4y1fnd0qw7rkhha7w9smkaf5n9td48zpkjcwdyv5q 8000 -lh=13
+<< 5fd32be9996a4a7d0282135d93ad519d9f237da6f0b025e5bd3139272c733ec9
 ```
 **Errors:**
 ```
@@ -2113,6 +2284,7 @@ Return transaction id
 * {"code":-6,"message":"Invalid to address"}
 * {"code":-6,"message":"Invalid fork"}
 * {"code":-6,"message":"Unknown fork"}
+* {"code":-6,"message":"Invalid lockheight"}
 * {"code":-401,"message":"Failed to create transaction"}
 * {"code":-401,"message":"Failed to sign transaction"}
 * {"code":-401,"message":"The signature is not completed"}
@@ -2123,7 +2295,7 @@ Return transaction id
 ### createtransaction
 **Usage:**
 ```
-        createtransaction <"from"> <"to"> <$amount$> ($txfee$) (-f="fork") (-d="data") (-type=type)
+        createtransaction <"from"> <"to"> <$amount$> ($txfee$) (-f="fork") (-d="data") (-type=type) (-mintheight=mintheight) (-lh=lockheight)
 
 <amount> and <txfee> are real and rounded to the nearest 0.000001.
 Return serialized tx.
@@ -2136,7 +2308,9 @@ Return serialized tx.
  $txfee$                                (double, optional) transaction fee
  -f="fork"                              (string, optional) fork hash
  -d="data"                              (string, optional) output data
- -type=type                             (uint, optional, default=0) 0: common token tx, 2: defi relation tx
+ -type=type                             (uint, optional, default=0) 0(default): common token tx, 2: defi relation tx, 3: defi mint height tx
+ -mintheight=mintheight                 (int, optional) mint height of DeFi fork
+ -lh=lockheight                         (int, optional) lock height
 ```
 **Request:**
 ```
@@ -2148,7 +2322,9 @@ Return serialized tx.
    "txfee": 0.0,                        (double, optional) transaction fee
    "fork": "",                          (string, optional) fork hash
    "data": "",                          (string, optional) output data
-   "type": 0                            (uint, optional, default=0) 0: common token tx, 2: defi relation tx
+   "type": 0,                           (uint, optional, default=0) 0(default): common token tx, 2: defi relation tx, 3: defi mint height tx
+   "mintheight": 0,                     (int, optional) mint height of DeFi fork
+   "lockheight": 0                      (int, optional) lock height
  }
 ```
 **Response:**
@@ -2168,6 +2344,12 @@ Return serialized tx.
 
 >> curl -d '{"id":17,"method":"createtransaction","jsonrpc":"2.0","params":{"from":"1965p604xzdrffvg90ax9bk0q3xyqn5zz2vc9zpbe3wdswzazj7d144mm","to":"12pseg2t39s5v8z7cqeyj4f09vcxy4jn0dge8q86bkmkr284bm7gx4dy4","amount":1.000000,"type":2}}' http://127.0.0.1:9902
 << {"id":17,"jsonrpc":"2.0","result":"010002006334435f0000000091d2b15e9aeeb57483889873bd0aea1273c8e5bb8df436c2bd4e85060000000001ff5a3d12bf36b7f39aebc3f642444a860ded9df7d0651c49030c300c6e33435f010115b2e80b434e4bb47cecbbbd223c09db3be24aa06c1c8ba0cb9d2781208ba1e140420f000000000010270000000000000000"}
+
+>> bigbang-cli createtransaction 1965p604xzdrffvg90ax9bk0q3xyqn5zz2vc9zpbe3wdswzazj7d144mm 1965p604xzdrffvg90ax9bk0q3xyqn5zz2vc9zpbe3wdswzazj7d144mm 1 -f=00000001ba93ccb7402df70b511637223a08ebbe33c7504eda28235028130d32 -type=3 -mintheight=3000
+<< 01000300b0abc05f00000000320d1328502328da4e50c733beeb083a223716510bf72d40b7cc93ba010000000136824ad81f09da9e47fde50e5e2bb228b25ae289966e305c04c25babca6dbf5f0001498b63009dfb70f7ee0902ba95cc171f7d7a97ff16d89fd96e1f1b9e7d5f91da40420f0000000000307500000000000004b80b000000
+
+>> bigbang-cli createtransaction 1965p604xzdrffvg90ax9bk0q3xyqn5zz2vc9zpbe3wdswzazj7d144mm 1ae0mjxfcw0vn90r4y1fnd0qw7rkhha7w9smkaf5n9td48zpkjcwdyv5q 3000 -lh=16
+<< 01000000af2cd35f1000000091d2b15e9aeeb57483889873bd0aea1273c8e5bb8df436c2bd4e85060000000001c3acca171f8703848537280e0a19676cb31f9379b99e069082ab706a862cd35f000153814975ece037548304f05f5682fc3e2718a8fc4e69353cb54e9a447ed39338005ed0b20000000010270000000000000000
 ```
 **Errors:**
 ```
@@ -2175,6 +2357,7 @@ Return serialized tx.
 * {"code":-6,"message":"Invalid to address"}
 * {"code":-6,"message":"Invalid fork"}
 * {"code":-6,"message":"Unknown fork"}
+* {"code":-6,"message":"Invalid lockheight"}
 * {"code":-401,"message":"Failed to create transaction"}
 ```
 ##### [Back to top](#commands)
@@ -2182,7 +2365,7 @@ Return serialized tx.
 ### signtransaction
 **Usage:**
 ```
-        signtransaction <"txdata"> (-td="sendtodata")
+        signtransaction <"txdata"> (-sm="sign_m") (-ss="sign_s") (-fd="fromdata") (-td="sendtodata") (-sec="signsecret")
 
 Return json object with keys:
 hex : raw transaction with signature(s) (hex-encoded string)
@@ -2191,14 +2374,22 @@ completed : true if transaction has a completed set of signature (false if not)
 **Arguments:**
 ```
  "txdata"                               (string, required) transaction data(hex string)
+ -sm="sign_m"                           (string, optional) exchange sign m
+ -ss="sign_s"                           (string, optional) exchange sign s
+ -fd="fromdata"                         (string, optional) If the 'from' address of transaction is a template, this option allows to save the template hex data. The hex data is equal output of RPC 'exporttemplate'
  -td="sendtodata"                       (string, optional) If the 'to' address of transaction is a template, this option allows to save the template hex data. The hex data is equal output of RPC 'exporttemplate'
+ -sec="signsecret"                      (string, optional) sign secret
 ```
 **Request:**
 ```
  "param" :
  {
    "txdata": "",                        (string, required) transaction data(hex string)
-   "sendtodata": ""                     (string, optional) If the 'to' address of transaction is a template, this option allows to save the template hex data. The hex data is equal output of RPC 'exporttemplate'
+   "sign_m": "",                        (string, optional) exchange sign m
+   "sign_s": "",                        (string, optional) exchange sign s
+   "fromdata": "",                      (string, optional) If the 'from' address of transaction is a template, this option allows to save the template hex data. The hex data is equal output of RPC 'exporttemplate'
+   "sendtodata": "",                    (string, optional) If the 'to' address of transaction is a template, this option allows to save the template hex data. The hex data is equal output of RPC 'exporttemplate'
+   "signsecret": ""                     (string, optional) sign secret
  }
 ```
 **Response:**
@@ -2227,23 +2418,29 @@ completed : true if transaction has a completed set of signature (false if not)
 ### signmessage
 **Usage:**
 ```
-        signmessage <"pubkey"> <"message"> (-a="addr")
+        signmessage <"message"> (-pubkey="pubkey") (-privkey="privkey") (-a="addr") (-p|-nop*hasprefix*)
 
 Sign a message with the private key of an pubkey
 ```
 **Arguments:**
 ```
- "pubkey"                               (string, required) public key
- "message"                              (string, required) message to be signed
+ "message"                              (string, required) message to be signed. It will be hash(blake2b) before sign
+ -pubkey="pubkey"                       (string, optional) public key
+ -privkey="privkey"                     (string, optional) private key
  -a="addr"                              (string, optional) address signed
+ -p|-nop*hasprefix*                     (bool, optional, default=true) If add magic string(Bigbang Signed Message:
+) before message or not
 ```
 **Request:**
 ```
  "param" :
  {
-   "pubkey": "",                        (string, required) public key
-   "message": "",                       (string, required) message to be signed
-   "addr": ""                           (string, optional) address signed
+   "message": "",                       (string, required) message to be signed. It will be hash(blake2b) before sign
+   "pubkey": "",                        (string, optional) public key
+   "privkey": "",                       (string, optional) private key
+   "addr": "",                          (string, optional) address signed
+   "hasprefix": true|false              (bool, optional, default=true) If add magic string(Bigbang Signed Message:
+) before message or not
  }
 ```
 **Response:**
@@ -2257,6 +2454,15 @@ Sign a message with the private key of an pubkey
 
 >> curl -d '{"id":4,"method":"signmessage","jsonrpc":"2.0","params":{"pubkey":"2e05c9ee45fdf58f7b007458298042fc3d3ad416a2f9977ace16d14164a3e882","message":"123456"}}' http://127.0.0.1:9902
 << {"id":4,"jsonrpc":"2.0","result":"045977f8c07e6d846d6055357f36a70c16c071cb85115e3ffb498e171a9ac3f4aed1292203a0c8e42c4becafad3ced0d9874abd2a8b788fda9f07099a1e71707"}
+
+>> bigbang-cli signmessage dc7547feed1d145c21915a739f1fcc75f7b9f88ebe4dba176628844d6916803e 3bdc5190cd3283c81d6b7a186610ce4ada5e81c4f7fcb153b379afc6154d0014
+<< 98235a42178cf985dfcb58c9e3f728d38b9c60a92107084adc4ce40e391c51593e57ee109ee7c65aca24627219da8fc8e632a57a013967213630e33b17b4b209
+
+>> bigbang-cli signmessage dc7547feed1d145c21915a739f1fcc75f7b9f88ebe4dba176628844d6916803e -pubkey=3bdc5190cd3283c81d6b7a186610ce4ada5e81c4f7fcb153b379afc6154d0014 -nop
+<< d73de744d34b4e15dbc790638b65692325adddc4723125139a21e53eee282b79095db38ba27d732d41ad00f5fa2071b3290f8ec77ba69fd8f34537786ae10d07
+
+>> signmessage DeFiRelation00000000b0a9be545f022309e148894d1e1c853ccac3ef04cb6f5e5c70f41a7006c4246621002576ec70545f04f2cb75378e3f1a16eca2c596fc1c64f52e122b -privkey=1dc5a5956c2de69f597cf20da70523b024470ae789e1d2bfc157c9605f17a33a -nop
+<< eb3540abf61b9cf57caef4a7c24054a5b8dfcb382de053b5377fcd76f05409f120d61b501c17745a676bc78197f456bc303be3d64a89aad69c587ba6ac86cf0c
 ```
 **Errors:**
 ```
@@ -2350,6 +2556,43 @@ List all of the addresses from pub keys and template ids
            "height_end": 0,             (int, required) height_end
            "amount": 0,                 (int, required) amount
            "pledge": 0                  (int, required) pledge
+         }
+         (if type=dexorder)
+         "dexorder":                    (object, required) a dex order template
+         {
+           "seller_address": "",        (string, required) seller address
+           "coinpair": "",              (string, required) coin pair
+           "price": 0.0,                (double, required) price
+           "fee": 0.0,                  (double, required) fee
+           "recv_address": "",          (string, required) receive address
+           "valid_height": 0,           (int, required) valid height
+           "match_address": "",         (string, required) match address
+           "deal_address": "",          (string, required) deal address
+           "timestamp": 0               (uint, required) timestamp
+         }
+         (if type=dexmatch)
+         "dexmatch":                    (object, required) a dex match template
+         {
+           "match_address": "",         (string, required) match address
+           "coinpair": "",              (string, required) coin pair
+           "final_price": 0.0,          (double, required) final price
+           "match_amount": 0.0,         (double, required) match amount
+           "fee": 0.0,                  (double, required) fee
+           "secret_hash": "",           (string, required) sha256 hash
+           "secret_enc": "",            (string, required) secret encryption
+           "seller_order_address": "",  (string, required) seller order address
+           "seller_address": "",        (string, required) seller address
+           "seller_deal_address": "",   (string, required) seller deal address
+           "seller_valid_height": 0,    (int, required) seller valid height
+           "buyer_address": "",         (string, required) buyer address
+           "buyer_amount": "",          (string, required) buyer match amount
+           "buyer_secret_hash": "",     (string, required) buyer secret hash
+           "buyer_valid_height": 0      (int, required) buyer valid height
+         }
+         (if type=dexbbcmap)
+         "dexbbcmap":                   (object, required) a dex bbc map template
+         {
+           "owner": ""                  (string, required) owner address
          }
          (if type=weighted)
          "weighted":                    (object, required) weighted template struct
@@ -2510,7 +2753,7 @@ Return hex-encoded block.
    {
      "rewardcycle": 0,                  (int, required) generate reward cycle in height
      "supplycycle": 0,                  (int, required) supplyment changing cycle in height
-     "mintheight": 0,                   (int, optional, default=-1) beginning mint height of DeFi, -1 means the first block after origin
+     "mintheight": 0,                   (int, optional, default=-1) beginning mint height of DeFi, 0 means the first block after origin, -1 means not confirmed mint height(mint height depends on mint height tx of owner)
      "maxsupply": 0,                    (int, optional, default=-1) the max DeFi supply in this fork, -1 means no upper limit
      "coinbasetype": 0,                 (uint, optional, default=0) coinbase type. 0 - fixed decay(related to 'nInitCoinbasePercent', 'nCoinbaseDecayPercent', 'nDecayCycle'). 1 - specific decay(related to 'mapCoinbasePercent')
      "decaycycle": 0,                   (int, optional, default=0) coinbase decay cycle in height
@@ -2581,7 +2824,7 @@ Return hex-encoded block.
 ### verifymessage
 **Usage:**
 ```
-        verifymessage <"pubkey"> <"message"> <"sig"> (-a="addr")
+        verifymessage <"pubkey"> <"message"> <"sig"> (-a="addr") (-p|-nop*hasprefix*)
 
 Verify a signed message
 ```
@@ -2591,6 +2834,8 @@ Verify a signed message
  "message"                              (string, required) message to be verified
  "sig"                                  (string, required) sign
  -a="addr"                              (string, optional) address signed
+ -p|-nop*hasprefix*                     (bool, optional, default=true) If add magic string(Bigbang Signed Message:
+) before message or not
 ```
 **Request:**
 ```
@@ -2599,7 +2844,9 @@ Verify a signed message
    "pubkey": "",                        (string, required) public key
    "message": "",                       (string, required) message to be verified
    "sig": "",                           (string, required) sign
-   "addr": ""                           (string, optional) address signed
+   "addr": "",                          (string, optional) address signed
+   "hasprefix": true|false              (bool, optional, default=true) If add magic string(Bigbang Signed Message:
+) before message or not
  }
 ```
 **Response:**
@@ -2665,24 +2912,64 @@ Make a public/private key pair.
 ```
 ##### [Back to top](#commands)
 ---
+### getpubkey
+**Usage:**
+```
+        getpubkey <"privkeyaddress">
+
+Return public key by address or private key.
+```
+**Arguments:**
+```
+ "privkeyaddress"                       (string, required) address or private key
+```
+**Request:**
+```
+ "param" :
+ {
+   "privkeyaddress": ""                 (string, required) address or private key
+ }
+```
+**Response:**
+```
+ "result": "pubkey"                     (string, required) public key
+```
+**Examples:**
+```
+>> bigbang-cli getpubkey 15c02b5f9eb6e516159c230011a87e57757645b53d3534958f910c08feb5c203
+<< 06c4246621002576ec70545f04f2cb75378e3f1a16eca2c596fc1c64f52e122b
+
+>> curl -d '{"id":44,"method":"getpubkey","jsonrpc":"2.0","params":{"privkey":"15c02b5f9eb6e516159c230011a87e57757645b53d3534958f910c08feb5c203"}}' http://127.0.0.1:9902
+<< {"id":44,"jsonrpc":"2.0","result":"06c4246621002576ec70545f04f2cb75378e3f1a16eca2c596fc1c64f52e122b"}
+
+>> bigbang-cli getpubkey 1z6taz5dyrv2xa11pc92y0ggbrf2wf36gbtk8wjprb96qe3kqwfm3ayc1
+<< e8e3770e774d5ad84a8ea65ed08cc7c5c30b42e045623604d5c5c6be95afb4f9
+
+>> curl -d '{"id":44,"method":"getpubkey","jsonrpc":"2.0","params":{"privkey":"1z6taz5dyrv2xa11pc92y0ggbrf2wf36gbtk8wjprb96qe3kqwfm3ayc1"}}' http://127.0.0.1:9902
+<< {"id":44,"jsonrpc":"2.0","result":"e8e3770e774d5ad84a8ea65ed08cc7c5c30b42e045623604d5c5c6be95afb4f9"}
+```
+**Errors:**
+```
+* {"code":-6,"message":"Invalid pubkey"}
+```
+##### [Back to top](#commands)
+---
 ### getpubkeyaddress
 **Usage:**
 ```
-        getpubkeyaddress <"pubkey"> (-r="reversal")
+        getpubkeyaddress <"pubkey">
 
 Return encoded address for the given public key.
 ```
 **Arguments:**
 ```
  "pubkey"                               (string, required) public key
- -r="reversal"                          (string, optional) reversal get address pubkey
 ```
 **Request:**
 ```
  "param" :
  {
-   "pubkey": "",                        (string, required) public key
-   "reversal": ""                       (string, optional) reversal get address pubkey
+   "pubkey": ""                         (string, required) public key
  }
 ```
 **Response:**
@@ -2742,7 +3029,7 @@ Return encoded address for the given template id.
 ### maketemplate
 **Usage:**
 ```
-        maketemplate <"type"> <{delegate}>|<{vote}>|<{fork}>|<{mint}>|<{multisig}>|<{weighted}>|<{exchange}>|<{payment}> (*synctx*)
+        maketemplate <"type"> <{delegate}>|<{vote}>|<{fork}>|<{mint}>|<{multisig}>|<{weighted}>|<{exchange}>|<{payment}>|<{dexorder}>|<{dexmatch}>|<{dexbbcmap}> (*synctx*)
 
 Return encoded address for the given template id.
 ```
@@ -2765,7 +3052,13 @@ Return encoded address for the given template id.
  {exchange}                             (object, required) a exchange template
   (if type=payment)
  {payment}                              (object, required) a payment template
- *synctx*                               (bool, optional, default=true) sync tx or not
+  (if type=dexorder)
+ {dexorder}                             (object, required) a dex order template
+  (if type=dexmatch)
+ {dexmatch}                             (object, required) a dex match template
+  (if type=dexbbcmap)
+ {dexbbcmap}                            (object, required) a dex bbc map template
+ *synctx*                               (bool, optional, default=false) sync tx or not
 ```
 **Request:**
 ```
@@ -2837,7 +3130,44 @@ Return encoded address for the given template id.
      "amount": 0,                       (int, required) amount
      "pledge": 0                        (int, required) pledge
    }
-   "synctx": true|false                 (bool, optional, default=true) sync tx or not
+   (if type=dexorder)
+   "dexorder":                          (object, required) a dex order template
+   {
+     "seller_address": "",              (string, required) seller address
+     "coinpair": "",                    (string, required) coin pair
+     "price": 0.0,                      (double, required) price
+     "fee": 0.0,                        (double, required) fee
+     "recv_address": "",                (string, required) receive address
+     "valid_height": 0,                 (int, required) valid height
+     "match_address": "",               (string, required) match address
+     "deal_address": "",                (string, required) deal address
+     "timestamp": 0                     (uint, required) timestamp
+   }
+   (if type=dexmatch)
+   "dexmatch":                          (object, required) a dex match template
+   {
+     "match_address": "",               (string, required) match address
+     "coinpair": "",                    (string, required) coin pair
+     "final_price": 0.0,                (double, required) final price
+     "match_amount": 0.0,               (double, required) match amount
+     "fee": 0.0,                        (double, required) fee
+     "secret_hash": "",                 (string, required) sha256 hash
+     "secret_enc": "",                  (string, required) secret encryption
+     "seller_order_address": "",        (string, required) seller order address
+     "seller_address": "",              (string, required) seller address
+     "seller_deal_address": "",         (string, required) seller deal address
+     "seller_valid_height": 0,          (int, required) seller valid height
+     "buyer_address": "",               (string, required) buyer address
+     "buyer_amount": "",                (string, required) buyer match amount
+     "buyer_secret_hash": "",           (string, required) buyer secret hash
+     "buyer_valid_height": 0            (int, required) buyer valid height
+   }
+   (if type=dexbbcmap)
+   "dexbbcmap":                         (object, required) a dex bbc map template
+   {
+     "owner": ""                        (string, required) owner address
+   }
+   "synctx": true|false                 (bool, optional, default=false) sync tx or not
  }
 ```
 **Response:**
@@ -2972,10 +3302,205 @@ Return TxFee for vchData Hex data
 ```
 ##### [Back to top](#commands)
 ---
+### makesha256
+**Usage:**
+```
+        makesha256 (-h="hexdata")
+
+Make sha256
+```
+**Arguments:**
+```
+ -h="hexdata"                           (string, optional) Hex encoded data
+```
+**Request:**
+```
+ "param" :
+ {
+   "hexdata": ""                        (string, optional) Hex encoded data
+ }
+```
+**Response:**
+```
+ "result" :
+ {
+   "hexdata": "",                       (string, required) Hex encoded data
+   "sha256": ""                         (string, required) Sha256 string
+ }
+```
+**Examples:**
+```
+>> bigbang-cli makesha256
+<< {"hexdata" : "381cdfe25a6fde17ee1b9fc905e30c832d5bb981405fdae15a3acb1c420b2f5e", "sha256" : "5e2ab85020823529d3ee2d8c4c41af4d10c205aa8cb45b139d0e7054e73c11d4"}
+
+>> curl -d '{"id":1,"method":"makesha256","jsonrpc":"2.0","params":{"hexdata":"54ec6b4a77eadc39207697e816e2d2cc6881263ecab078a4c770228e11cbff99"}}' http://127.0.0.1:9902
+<< {"id":1,"jsonrpc":"2.0","result":{"hexdata" : "381cdfe25a6fde17ee1b9fc905e30c832d5bb981405fdae15a3acb1c420b2f5e", "sha256" : "5e2ab85020823529d3ee2d8c4c41af4d10c205aa8cb45b139d0e7054e73c11d4"}}
+```
+**Errors:**
+```
+	none
+```
+##### [Back to top](#commands)
+---
+### aesencrypt
+**Usage:**
+```
+        aesencrypt <"localaddress"> <"remoteaddress"> <"message">
+
+aes encrypt
+```
+**Arguments:**
+```
+ "localaddress"                         (string, required) local address
+ "remoteaddress"                        (string, required) remote address
+ "message"                              (string, required) message
+```
+**Request:**
+```
+ "param" :
+ {
+   "localaddress": "",                  (string, required) local address
+   "remoteaddress": "",                 (string, required) remote address
+   "message": ""                        (string, required) message
+ }
+```
+**Response:**
+```
+ "result": "result"                     (string, required) ciphertext
+```
+**Examples:**
+```
+>> bigbang-cli aesencrypt 1965p604xzdrffvg90ax9bk0q3xyqn5zz2vc9zpbe3wdswzazj7d144mm 1jv78wjv22hmzcwv07bkkphnkj51y0kjc7g9rwdm05erwmr2n8tvh8yjn 381cdfe25a6fde17ee1b9fc905e30c832d5bb981405fdae15a3acb1c420b2f5e
+<< 06839cf364696762f980640a618d49981a8ab103306605336881eaa112e3693e99325fdd73b9052253de02107e4a373c
+
+>> curl -d '{"id":1,"method":"aesencrypt","jsonrpc":"2.0","params":{"localaddress":"1965p604xzdrffvg90ax9bk0q3xyqn5zz2vc9zpbe3wdswzazj7d144mm","remoteaddress":"1jv78wjv22hmzcwv07bkkphnkj51y0kjc7g9rwdm05erwmr2n8tvh8yjn","message":"381cdfe25a6fde17ee1b9fc905e30c832d5bb981405fdae15a3acb1c420b2f5e"}}' http://127.0.0.1:9902
+<< {"id":1,"jsonrpc":"2.0","result":"06839cf364696762f980640a618d49981a8ab103306605336881eaa112e3693e99325fdd73b9052253de02107e4a373c"}
+```
+**Errors:**
+```
+* {"code":-6,"message":"Invalid local address."}
+* {"code":-6,"message":"Invalid remote address."}
+* {"code":-6,"message":"Invalid message."}
+* {"code":-401,"message":"Encrypt fail."}
+```
+##### [Back to top](#commands)
+---
+### aesdecrypt
+**Usage:**
+```
+        aesdecrypt <"localaddress"> <"remoteaddress"> <"ciphertext">
+
+aes decrypt
+```
+**Arguments:**
+```
+ "localaddress"                         (string, required) local address
+ "remoteaddress"                        (string, required) remote address
+ "ciphertext"                           (string, required) ciphertext
+```
+**Request:**
+```
+ "param" :
+ {
+   "localaddress": "",                  (string, required) local address
+   "remoteaddress": "",                 (string, required) remote address
+   "ciphertext": ""                     (string, required) ciphertext
+ }
+```
+**Response:**
+```
+ "result": "result"                     (string, required) message
+```
+**Examples:**
+```
+>> bigbang-cli aesdecrypt 1jv78wjv22hmzcwv07bkkphnkj51y0kjc7g9rwdm05erwmr2n8tvh8yjn 1965p604xzdrffvg90ax9bk0q3xyqn5zz2vc9zpbe3wdswzazj7d144mm 06839cf364696762f980640a618d49981a8ab103306605336881eaa112e3693e99325fdd73b9052253de02107e4a373c
+<< 381cdfe25a6fde17ee1b9fc905e30c832d5bb981405fdae15a3acb1c420b2f5e
+
+>> curl -d '{"id":1,"method":"aesdecrypt","jsonrpc":"2.0","params":{"localaddress":"1jv78wjv22hmzcwv07bkkphnkj51y0kjc7g9rwdm05erwmr2n8tvh8yjn","remoteaddress":"1965p604xzdrffvg90ax9bk0q3xyqn5zz2vc9zpbe3wdswzazj7d144mm","ciphertext":"06839cf364696762f980640a618d49981a8ab103306605336881eaa112e3693e99325fdd73b9052253de02107e4a373c"}}' http://127.0.0.1:9902
+<< {"id":1,"jsonrpc":"2.0","result":"381cdfe25a6fde17ee1b9fc905e30c832d5bb981405fdae15a3acb1c420b2f5e"}
+```
+**Errors:**
+```
+* {"code":-6,"message":"Invalid local address."}
+* {"code":-6,"message":"Invalid remote address."}
+* {"code":-6,"message":"Invalid ciphertext."}
+* {"code":-401,"message":"Decrypt fail."}
+```
+##### [Back to top](#commands)
+---
 ### listunspent
 **Usage:**
 ```
-        listunspent <"address"> (-f="fork") (-n=max) (-if="file")
+        listunspent <"address"> (-f="fork") (-n=max) (-a=$amount$) (-if="file")
+
+Return a JSON object listing unspent utxo by user specifying arguments address, fork(optional, main fork by default), maximum unspents(optional, 3 by default) and an input file containing list of multiple addresses(optional, plain text file name must be absolute path, one line only contains one wallet address with maximum of 10,000 lines). You may specify one wallet address in RPC command line with or without a text file name, core wallet will return all unspent utxos in a single batch operation.
+```
+**Arguments:**
+```
+ "address"                              (string, required) address to receive the unspent
+ -f="fork"                              (string, optional) fork hash
+ -n=max                                 (uint, optional, default=10) maximum unspents(0 means unlimited)
+ -a=$amount$                            (double, optional, default=0.0) amount unspents(0 means unlimited)
+ -if="file"                             (string, optional) input file containing list of multiple addresses
+```
+**Request:**
+```
+ "param" :
+ {
+   "address": "",                       (string, required) address to receive the unspent
+   "fork": "",                          (string, optional) fork hash
+   "max": 0,                            (uint, optional, default=10) maximum unspents(0 means unlimited)
+   "amount": 0.0,                       (double, optional, default=0.0) amount unspents(0 means unlimited)
+   "file": ""                           (string, optional) input file containing list of multiple addresses
+ }
+```
+**Response:**
+```
+ "result" :
+ {
+   "addresses":                         (array, required, default=RPCValid) 
+   [
+     {
+       "address": "",                   (string, required) address to list unspent
+       "unspents":                      (array, required, default=RPCValid) unspent list of address owner
+       [
+         {
+           "txid": "",                  (string, required) txid
+           "out": 0,                    (uint, required) tx output point
+           "amount": 0.0,               (double, required) amount
+           "time": 0,                   (uint, required) time transaction made
+           "lockuntil": 0               (uint, required) lockuntil
+         }
+       ]
+       "sum": 0.0                       (double, required) sum of unspent amount
+     }
+   ]
+   "total": 0.0                         (double, required) total of unspent amount for list of addresses
+ }
+```
+**Examples:**
+```
+>> bigbang-cli listunspent 1965p604xzdrffvg90ax9bk0q3xyqn5zz2vc9zpbe3wdswzazj7d144mm -f=00000000beb6f9e2a8813f4778b26820a8649894de63624e65bc0ffa9562730b -n=1
+<< {"unspents":[{"txid":"5dd4bb56b3d0aed9bb0e0a80d01ec1f70d7bd4d1fc200a48df330154b366ca8e","out":0,"amount":1000.000000,"time":1574222678,"lockuntil":0}],"sum":1000.000000}
+
+>> bigbang-cli listunspent 20g075m4mh5trbkdy8vbh74n9h7t3npe7tewpnvsfb19p57jnyf3kdh45 -if=/home/oijen/addr10
+<< {"addresses":[{"address":"1zbyhm9p0aa1wvebg3wch7xkhxsv5m9z32jsnjngpfnf7cgd778st8tds","unspents":[{"txid":"5de8bcce65733bbcfff18130de6f3f10cfd46ce94aa4775070f1634777029401","out":0,"amount":340.999900,"time":1575533774,"lockuntil":0},{"txid":"5e0423aadb07b4142abcf29e576e56d0eff594d5da18f6915155c1ece4c66309","out":0,"amount":11.999900,"time":1577329578,"lockuntil":0},{"txid":"5df7b69db367bfc7a9b40fea36e2459f99e214db9505a44f9dfa9052e1d6f411","out":0,"amount":10.999900,"time":1576515229,"lockuntil":0}],"sum":363.999700},{"address":"1z98n1sfbhtw3b5wrre69fh648e4res1g7r9bzcp0kf85hte75mv0zc01","unspents":[],"sum":0.000000},{"address":"1tbvg7cxbqg36rph6ymws856ms4j5e4cvbd4ssy0ejxn1h869g9hfwv4c","unspents":[],"sum":0.000000},{"address":"1j42adjfq37j9grmwsh4gnayfgg6kep59d78srpxg8zf8hdqv1yptjwzx","unspents":[{"txid":"5df58dcccb52641f3b9c090ba5760181a3999370137cc6b5bbacc30b7b4b5909","out":0,"amount":499.999900,"time":1576373708,"lockuntil":0},{"txid":"5df80dad00f53331757e19fae811308ec59d722ffb189958ecdb7cc4ad79b30d","out":0,"amount":499.999900,"time":1576537517,"lockuntil":0},{"txid":"5df7a4344d2d887c929cf6d08bf825bfacc14d8c86cf62ab3944caa142bc6c0f","out":0,"amount":499.999900,"time":1576510516,"lockuntil":0}],"sum":1499.999700},{"address":"1ztsgg3m6az2sm8t6ap6k3cw36z5ewd5sp05k7a62h6rqvpqp871aqpq6","unspents":[],"sum":0.000000},{"address":"1ny00y8whrser450hfw3d87h1p3emdeca4fq5xetddwfz9mb4e38ndxx0","unspents":[],"sum":0.000000},{"address":"1944eh1ysrjy1rgjyxcr9b0nvmbra2bmtm6v6kt1a3ag6wf07hfa0apgg","unspents":[],"sum":0.000000},{"address":"1rjcyqyzsf1p8b22fxdx79qwfcr7wzkx1n2xykc5chzd905jymbfd8j4n","unspents":[{"txid":"5df61f85cbe11a3ab7eedbc2929241aa10c27179ec0b4fef3cea9f803a9aad15","out":0,"amount":499.999900,"time":1576411013,"lockuntil":0},{"txid":"5e04142090815b50bf1688e5cbd3ceca550c8f2ad6e44d690fb7a5f21b478227","out":0,"amount":499.999900,"time":1577325600,"lockuntil":0},{"txid":"5dfa848c46ee3c4b3b468674433dad2b3d5531428e5b60ef3d827c020859f73a","out":0,"amount":499.999900,"time":1576699020,"lockuntil":0}],"sum":1499.999700},{"address":"1jvy4ys1yrz3rg6te1h70mt0t89v9d0pbr038d48wmyzyzvrxk7safdg2","unspents":[],"sum":0.000000},{"address":"1dq62d8y4fz20sfg63zzy4h4ayksswv1fgqjzvegde306bxxg5zygc27q","unspents":[{"txid":"5df31decea3f149fe53062fbdbc8ca4e42d54e348f9e3c482a1edfb0c5b34100","out":0,"amount":499.999900,"time":1576213996,"lockuntil":0},{"txid":"5df26e22ab57f87fa7f5ee931b09cdc550583ab7517afa18e5f68db1ee53fb02","out":0,"amount":499.999900,"time":1576168994,"lockuntil":0},{"txid":"5df235df6a0d575378361ba75560ffab8ee9c786a58e604f14c037d7ec2afd05","out":0,"amount":499.999900,"time":1576154591,"lockuntil":0}],"sum":1499.999700},{"address":"20g075m4mh5trbkdy8vbh74n9h7t3npe7tewpnvsfb19p57jnyf3kdh45","unspents":[{"txid":"5e032143eb0c23c13f2d422144f1337ecd467c2163c7758e5a00b4d6fbe7ba00","out":0,"amount":1153.000000,"time":1577263427,"lockuntil":0},{"txid":"5e046a5cae5ea2622a37ad737f53e9185b60ea010242191b75f276b8d50dc900","out":0,"amount":1153.000000,"time":1577347676,"lockuntil":0},{"txid":"5e0399615cb69be399d6b6fee2bc1aca10d9d4e222467f9eef76745334b8ad01","out":0,"amount":1153.000000,"time":1577294177,"lockuntil":0}],"sum":3459.000000}],"total":8322.998800}
+
+>> curl -d '{"id":0,"method":"listunspent","jsonrpc":"2.0","params":{"address":"1965p604xzdrffvg90ax9bk0q3xyqn5zz2vc9zpbe3wdswzazj7d144mm","fork":"00000000beb6f9e2a8813f4778b26820a8649894de63624e65bc0ffa9562730b","max":1}}' http://127.0.0.1:9902
+<< {"id":0,"jsonrpc":"2.0","result":{"unspents":[{"txid":"5dd4bb56b3d0aed9bb0e0a80d01ec1f70d7bd4d1fc200a48df330154b366ca8e","out":0,"amount":1000.000000,"time":1574222678,"lockuntil":0}],"sum":1000.000000}}
+```
+**Errors:**
+```
+* {"code":-401,"message":"Address as an argument should be provided."}
+* {"code":-401,"message":"Acquiring unspent list failed."}
+* {"code":-402,"message":"Not enough funds in wallet or account."}
+```
+##### [Back to top](#commands)
+---
+### listunspentold
+**Usage:**
+```
+        listunspentold <"address"> (-f="fork") (-n=max) (-if="file")
 
 Return a JSON object listing unspent utxo by user specifying arguments address, fork(optional, main fork by default), maximum unspents(optional, 3 by default) and an input file containing list of multiple addresses(optional, plain text file name must be absolute path, one line only contains one wallet address with maximum of 10,000 lines). You may specify one wallet address in RPC command line with or without a text file name, core wallet will return all unspent utxos in a single batch operation.
 ```
@@ -3022,13 +3547,13 @@ Return a JSON object listing unspent utxo by user specifying arguments address, 
 ```
 **Examples:**
 ```
->> bigbang-cli listunspent 1965p604xzdrffvg90ax9bk0q3xyqn5zz2vc9zpbe3wdswzazj7d144mm -f=00000000beb6f9e2a8813f4778b26820a8649894de63624e65bc0ffa9562730b -n=1
+>> bigbang-cli listunspentold 1965p604xzdrffvg90ax9bk0q3xyqn5zz2vc9zpbe3wdswzazj7d144mm -f=00000000beb6f9e2a8813f4778b26820a8649894de63624e65bc0ffa9562730b -n=1
 << {"unspents":[{"txid":"5dd4bb56b3d0aed9bb0e0a80d01ec1f70d7bd4d1fc200a48df330154b366ca8e","out":0,"amount":1000.000000,"time":1574222678,"lockuntil":0}],"sum":1000.000000}
 
->> bigbang-cli listunspent 20g075m4mh5trbkdy8vbh74n9h7t3npe7tewpnvsfb19p57jnyf3kdh45 -if=/home/oijen/addr10
+>> bigbang-cli listunspentold 20g075m4mh5trbkdy8vbh74n9h7t3npe7tewpnvsfb19p57jnyf3kdh45 -if=/home/oijen/addr10
 << {"addresses":[{"address":"1zbyhm9p0aa1wvebg3wch7xkhxsv5m9z32jsnjngpfnf7cgd778st8tds","unspents":[{"txid":"5de8bcce65733bbcfff18130de6f3f10cfd46ce94aa4775070f1634777029401","out":0,"amount":340.999900,"time":1575533774,"lockuntil":0},{"txid":"5e0423aadb07b4142abcf29e576e56d0eff594d5da18f6915155c1ece4c66309","out":0,"amount":11.999900,"time":1577329578,"lockuntil":0},{"txid":"5df7b69db367bfc7a9b40fea36e2459f99e214db9505a44f9dfa9052e1d6f411","out":0,"amount":10.999900,"time":1576515229,"lockuntil":0}],"sum":363.999700},{"address":"1z98n1sfbhtw3b5wrre69fh648e4res1g7r9bzcp0kf85hte75mv0zc01","unspents":[],"sum":0.000000},{"address":"1tbvg7cxbqg36rph6ymws856ms4j5e4cvbd4ssy0ejxn1h869g9hfwv4c","unspents":[],"sum":0.000000},{"address":"1j42adjfq37j9grmwsh4gnayfgg6kep59d78srpxg8zf8hdqv1yptjwzx","unspents":[{"txid":"5df58dcccb52641f3b9c090ba5760181a3999370137cc6b5bbacc30b7b4b5909","out":0,"amount":499.999900,"time":1576373708,"lockuntil":0},{"txid":"5df80dad00f53331757e19fae811308ec59d722ffb189958ecdb7cc4ad79b30d","out":0,"amount":499.999900,"time":1576537517,"lockuntil":0},{"txid":"5df7a4344d2d887c929cf6d08bf825bfacc14d8c86cf62ab3944caa142bc6c0f","out":0,"amount":499.999900,"time":1576510516,"lockuntil":0}],"sum":1499.999700},{"address":"1ztsgg3m6az2sm8t6ap6k3cw36z5ewd5sp05k7a62h6rqvpqp871aqpq6","unspents":[],"sum":0.000000},{"address":"1ny00y8whrser450hfw3d87h1p3emdeca4fq5xetddwfz9mb4e38ndxx0","unspents":[],"sum":0.000000},{"address":"1944eh1ysrjy1rgjyxcr9b0nvmbra2bmtm6v6kt1a3ag6wf07hfa0apgg","unspents":[],"sum":0.000000},{"address":"1rjcyqyzsf1p8b22fxdx79qwfcr7wzkx1n2xykc5chzd905jymbfd8j4n","unspents":[{"txid":"5df61f85cbe11a3ab7eedbc2929241aa10c27179ec0b4fef3cea9f803a9aad15","out":0,"amount":499.999900,"time":1576411013,"lockuntil":0},{"txid":"5e04142090815b50bf1688e5cbd3ceca550c8f2ad6e44d690fb7a5f21b478227","out":0,"amount":499.999900,"time":1577325600,"lockuntil":0},{"txid":"5dfa848c46ee3c4b3b468674433dad2b3d5531428e5b60ef3d827c020859f73a","out":0,"amount":499.999900,"time":1576699020,"lockuntil":0}],"sum":1499.999700},{"address":"1jvy4ys1yrz3rg6te1h70mt0t89v9d0pbr038d48wmyzyzvrxk7safdg2","unspents":[],"sum":0.000000},{"address":"1dq62d8y4fz20sfg63zzy4h4ayksswv1fgqjzvegde306bxxg5zygc27q","unspents":[{"txid":"5df31decea3f149fe53062fbdbc8ca4e42d54e348f9e3c482a1edfb0c5b34100","out":0,"amount":499.999900,"time":1576213996,"lockuntil":0},{"txid":"5df26e22ab57f87fa7f5ee931b09cdc550583ab7517afa18e5f68db1ee53fb02","out":0,"amount":499.999900,"time":1576168994,"lockuntil":0},{"txid":"5df235df6a0d575378361ba75560ffab8ee9c786a58e604f14c037d7ec2afd05","out":0,"amount":499.999900,"time":1576154591,"lockuntil":0}],"sum":1499.999700},{"address":"20g075m4mh5trbkdy8vbh74n9h7t3npe7tewpnvsfb19p57jnyf3kdh45","unspents":[{"txid":"5e032143eb0c23c13f2d422144f1337ecd467c2163c7758e5a00b4d6fbe7ba00","out":0,"amount":1153.000000,"time":1577263427,"lockuntil":0},{"txid":"5e046a5cae5ea2622a37ad737f53e9185b60ea010242191b75f276b8d50dc900","out":0,"amount":1153.000000,"time":1577347676,"lockuntil":0},{"txid":"5e0399615cb69be399d6b6fee2bc1aca10d9d4e222467f9eef76745334b8ad01","out":0,"amount":1153.000000,"time":1577294177,"lockuntil":0}],"sum":3459.000000}],"total":8322.998800}
 
->> curl -d '{"id":0,"method":"listunspent","jsonrpc":"2.0","params":{"address":"1965p604xzdrffvg90ax9bk0q3xyqn5zz2vc9zpbe3wdswzazj7d144mm","fork":"00000000beb6f9e2a8813f4778b26820a8649894de63624e65bc0ffa9562730b","max":1}}' http://127.0.0.1:9902
+>> curl -d '{"id":0,"method":"listunspentold","jsonrpc":"2.0","params":{"address":"1965p604xzdrffvg90ax9bk0q3xyqn5zz2vc9zpbe3wdswzazj7d144mm","fork":"00000000beb6f9e2a8813f4778b26820a8649894de63624e65bc0ffa9562730b","max":1}}' http://127.0.0.1:9902
 << {"id":0,"jsonrpc":"2.0","result":{"unspents":[{"txid":"5dd4bb56b3d0aed9bb0e0a80d01ec1f70d7bd4d1fc200a48df330154b366ca8e","out":0,"amount":1000.000000,"time":1574222678,"lockuntil":0}],"sum":1000.000000}}
 ```
 **Errors:**
@@ -3209,7 +3734,7 @@ Query statistical data
 ### signrawtransactionwithwallet
 **Usage:**
 ```
-        signrawtransactionwithwallet <"addrIn"> <"txdata">
+        signrawtransactionwithwallet <"addrIn"> <"txdata"> (-sm="sign_m") (-ss="sign_s") (-fd="fromdata") (-td="sendtodata") (-sec="signsecret")
 
 Return json object with keys:
 hex : raw transaction with signature(s) (hex-encoded string)
@@ -3219,13 +3744,23 @@ completed : true if transaction has a completed set of signature (false if not)
 ```
  "addrIn"                               (string, required) hex address string of pubkey or templateid used to sign offline transaction
  "txdata"                               (string, required) raw transaction data(hex string)
+ -sm="sign_m"                           (string, optional) exchange sign m
+ -ss="sign_s"                           (string, optional) exchange sign s
+ -fd="fromdata"                         (string, optional) If the 'from' address of transaction is a template, this option allows to save the template hex data. The hex data is equal output of RPC 'exporttemplate'
+ -td="sendtodata"                       (string, optional) If the 'to' address of transaction is a template, this option allows to save the template hex data. The hex data is equal output of RPC 'exporttemplate'
+ -sec="signsecret"                      (string, optional) sign secret
 ```
 **Request:**
 ```
  "param" :
  {
    "addrIn": "",                        (string, required) hex address string of pubkey or templateid used to sign offline transaction
-   "txdata": ""                         (string, required) raw transaction data(hex string)
+   "txdata": "",                        (string, required) raw transaction data(hex string)
+   "sign_m": "",                        (string, optional) exchange sign m
+   "sign_s": "",                        (string, optional) exchange sign s
+   "fromdata": "",                      (string, optional) If the 'from' address of transaction is a template, this option allows to save the template hex data. The hex data is equal output of RPC 'exporttemplate'
+   "sendtodata": "",                    (string, optional) If the 'to' address of transaction is a template, this option allows to save the template hex data. The hex data is equal output of RPC 'exporttemplate'
+   "signsecret": ""                     (string, optional) sign secret
  }
 ```
 **Response:**
@@ -3346,6 +3881,8 @@ Submit transaction raw data(serialized, hex-encoded) with offline signature usin
  - `-409`: Wallet is already unlocked
  - `-410`: Invalid label name
  - `-411`: Invalid passphrase
+
+---
 
 ## Workflow
 
@@ -3474,6 +4011,3 @@ Submit transaction raw data(serialized, hex-encoded) with offline signature usin
  >> bigbang sendfrom 20r07rwj0032jssv0d3xaes1kq6z1cvjmz1jwhme0m1jf23vx48v683s3 1965p604xzdrffvg90ax9bk0q3xyqn5zz2vc9zpbe3wdswzazj7d144mm 8.875 1 -sm="1b8c6b0807472627cec2f77b2a33428539b64493f7f1b9f7be4dfbdee72f9aeb3b5763fa39ce5df2425d8d530698de9c1cea993bccfce6596901b6b8cb054103" -ss="a51a925a50a7101ca25c8165050b61421f9e54aad5b0cfb4a4947da82f5fb62fec8e96fb80bd697db33f391bf1f875179d446ac08829f85cf8fe6483ec9acf0c" -f="557384528669a894e14afe48725ef2b243f6dba3d0735b71effc21adf3bbc783"  
  << 5ce79c872d1aee489291fd97270639a4631014334feb37a5df7fcb27904c0b9f
 ```
-
-
-
