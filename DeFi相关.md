@@ -74,8 +74,9 @@ DeFi中绑定上下级推广关系，需要type=2的交易，由上级发给下�
 4、下级用户用sub_privkey对blake2b(“DeFiRelation” + forkid + shared_pubkey字符串)签名得到sub_sign
 5、下级将sub_sign、shared_privkey、sub_pubkey放到二维码中
 6、上级获得了以上信息后，用shared_privkey对blake2b(“DeFiRelation” + parent_pubkey字符串)签名得到parent_sign
-7、上级将sub_sign，parent_sign，shared_pubkey放到交易的vchData字段，发起“绑定关系交易”, from是parent_address，to是sub_address，交易发送到forkid的分支上。vchData的内容是二进制格式（shared_pubkey+sub_sign+parent_sign）
-8、其他节点验证：
+7、上级将shared_pubkey按内存序输出16进制reverse_shared_pubkey（和小端序的shared_pubkey相反）
+8、上级将reverse_shared_pubkey，sub_sign，parent_sign，放到交易的vchData字段，发起“绑定关系交易”, from是parent_address，to是sub_address，交易发送到forkid的分支上。vchData的内容是二进制格式（shared_pubkey+sub_sign+parent_sign）
+9、其他节点验证：
   (1)通过交易from获得parent_address
   (2)通过交易to获得sub_address，进而获得sub_pubkey
   (3)解析vchData，获得sub_sign、parent_sign、shared_pubkey
