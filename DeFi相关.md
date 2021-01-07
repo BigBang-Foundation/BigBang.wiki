@@ -68,8 +68,8 @@ DeFi中绑定上下级推广关系，需要type=2的交易，由上级发给下�
 由于旧的绑定交易无法避免第三方扫链，抢先绑定下级。于是设计了新的绑定方式：
 ```
 主要思路是使用上下级共享的一个密钥对来强绑定关系：
-1、上级用户在App中有一个密钥对，称parent_privkey，parent_pubkey（地址是parent_address）
-2、下级用户在App后也有一个密钥对，称sub_privkey，sub_pubkey（地址是sub_address）
+1、上级用户有一个密钥对，称parent_privkey，parent_pubkey（地址是parent_address）
+2、下级用户有一个密钥对，称sub_privkey，sub_pubkey（地址是sub_address）
 3、下级用户产生一个共享密钥对，用于上级用户绑定关系，称shared_privkey，shared_pubkey
 4、下级用户用sub_privkey对blake2b(“DeFiRelation” + forkid + shared_pubkey字符串)签名得到sub_sign
 5、下级将sub_sign、shared_privkey、sub_pubkey放到二维码中
@@ -86,7 +86,7 @@ DeFi中绑定上下级推广关系，需要type=2的交易，由上级发给下�
 2、sub_sign表示下级用户确认该签名的用途：“DeFiRelation”表示用于DeFi关系（不会被未来相似的签名功能利用进行重放攻击），forkid指定具体的分支、shared_pubkey对应于shared_privkey
 3、parent_sign表示上级用户拥有shared_privkey，“DeFiRelation”表示用于DeFi关系（不会被未来相似的签名功能利用进行重放攻击）
 4、交易的from和to限制为上下级，结合sub_sign、parent_sign，强绑定了上下级两个用户
-5、相同用户在不同的DeFi分支上必须有不同的shared_privkey，以防parent_sign签名被利用在其他分支上进行重放攻击。实现上可以在没有上级时，每次出示二维码时重新生成一对shared密钥，不需保存在任何地方
+5、相同用户在不同的DeFi分支上必须有不同的shared_privkey，以防parent_sign签名被利用在其他分支上进行重放攻击。同一个分支下shared密钥对可以重新生成，不用保存在任何地方
 
 举例：
 1、sub_key（字符串显示，makekeypair和getpubkeyaddress的返回值）
@@ -140,3 +140,14 @@ vchData (shared_pubkey + sub_sign + parent_sign 16进制):
 2b122ef5641cfc96c5a2ec161a3f8e3775cbf2045f5470ec762500216624c406652634c4a9df8bfa4d79d10d7987397009dcb0e9336a682c7c6737b1cdd98f51aa71335ac71284f55321903f2c6f953ef41d9f1ac3342118d9e066e671611b07c18283ceee6edf121c8bf4fb6ced8871e5e6020cb92419f710b6d588ee8fd2430f0f5f9fde8ede8f23f42269033be259d2a8aab3a7558f9a44a2e57040ddd301
 
 ```
+
+### 新的绑定关系RPC操作示例
+ - 上级用户生成parent_privkey，parent_pubkey: `makekeypair`。根据parent_pubkey生成parent_address: `getpubkeyaddress`
+ - 下级用户生成sub_privkey，sub_pubkey: `makekeypair`。根据sub_pubkey生成sub_address: `getpubkeyaddress`
+ - 下级用户生成shared_privkey，shared_pubkey: `makekeypair`
+ - 下级用户用sub_privkey对blake2b(“DeFiRelation” + forkid + shared_pubkey字符串)签名得到sub_sign: `signmessage DeFiRelationxxxxx1 -privkey=sub_privkey -nop`
+ - 其他用户验证sub_sign: `verifymessage sub_pubkey DeFiRelationxxxxx1 sub_sign -nop`
+ - 上级用户用shared_privkey对blake2b(“DeFiRelation” + parent_pubkey字符串)签名得到parent_sign: `signmessage DeFiRelationxxxxx2 -privkey=shared_privkey -nop`
+ - 其他用户验证parent_sign: `verifymessage shared_pubkey DeFiRelationxxxxx2 parent_sign -nop`
+ - 上级获得shared_pubkey的内存序列reverse_shared_pubkey：`reversehex shared_pubkey`
+ - 上级将sub_sign，parent_sign，shared_pubkey放到交易的vchData字段，发起“绑定关系交易”: `sendfrom parent_address sub_address 0.01 -f=forkid -type=2 -d=reverse_shared_pubkey+sub_sign+parent_sign`
