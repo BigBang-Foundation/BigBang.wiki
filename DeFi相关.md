@@ -74,8 +74,8 @@ DeFi中绑定上下级推广关系，需要type=2的交易，由上级发给下�
 4、下级用户用sub_privkey对blake2b(“DeFiRelation” + forkid + shared_pubkey字符串)签名得到sub_sign
 5、下级将sub_sign、shared_privkey、sub_pubkey放到二维码中
 6、上级获得了以上信息后，用shared_privkey对blake2b(“DeFiRelation” + parent_pubkey字符串)签名得到parent_sign
-7、上级将shared_pubkey按内存序输出16进制reverse_shared_pubkey（和小端序的shared_pubkey相反）
-8、上级将reverse_shared_pubkey，sub_sign，parent_sign，放到交易的vchData字段，发起“绑定关系交易”, from是parent_address，to是sub_address，交易发送到forkid的分支上。vchData的内容是二进制格式（shared_pubkey+sub_sign+parent_sign）
+7、上级将shared_pubkey按内存序输出16进制reversed_shared_pubkey（和小端序的shared_pubkey相反）
+8、上级将reversed_shared_pubkey，sub_sign，parent_sign，放到交易的vchData字段，发起“绑定关系交易”, from是parent_address，to是sub_address，交易发送到forkid的分支上。vchData的内容是二进制格式（shared_pubkey+sub_sign+parent_sign）
 9、其他节点验证：
   (1)通过交易from获得parent_address
   (2)通过交易to获得sub_address，进而获得sub_pubkey
@@ -150,5 +150,5 @@ vchData (shared_pubkey + sub_sign + parent_sign 16进制):
  - 其他用户验证sub_sign: `verifymessage sub_pubkey DeFiRelationxxxxx1 sub_sign -nop`
  - 上级用户用shared_privkey对blake2b(“DeFiRelation” + parent_pubkey字符串)签名得到parent_sign: `signmessage DeFiRelationxxxxx2 -privkey=shared_privkey -nop`
  - 其他用户验证parent_sign: `verifymessage shared_pubkey DeFiRelationxxxxx2 parent_sign -nop`
- - 上级获得shared_pubkey的内存序列：`reversehex shared_pubkey`
- - 上级将reverse_shared_pubkey，sub_sign，parent_sign，放到交易的vchData字段，发起“绑定关系交易”: `sendfrom parent_address sub_address 0.01 -f=forkid -type=2 -d=reverse_shared_pubkey+sub_sign+parent_sign`
+ - 上级获得shared_pubkey的内存序列reversed_shared_pubkey：`reversehex shared_pubkey`
+ - 上级将reversed_shared_pubkey，sub_sign，parent_sign，放到交易的vchData字段，发起“绑定关系交易”: `sendfrom parent_address sub_address 0.01 -f=forkid -type=2 -d=reversed_shared_pubkey+sub_sign+parent_sign`
