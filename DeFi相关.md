@@ -149,5 +149,5 @@ vchData (shared_pubkey + sub_sign + parent_sign 16进制):
  - 其他用户验证sub_sign: `verifymessage sub_pubkey DeFiRelationxxxxx1 sub_sign -nop`
  - 上级用户用shared_privkey对blake2b(“DeFiRelation” + parent_pubkey字符串)签名得到parent_sign: `signmessage DeFiRelationxxxxx2 -privkey=shared_privkey -nop`
  - 其他用户验证parent_sign: `verifymessage shared_pubkey DeFiRelationxxxxx2 parent_sign -nop`
- - 上级获得shared_pubkey的内存序列reverse_shared_pubkey：`reversehex shared_pubkey`
- - 上级将sub_sign，parent_sign，shared_pubkey放到交易的vchData字段，发起“绑定关系交易”: `sendfrom parent_address sub_address 0.01 -f=forkid -type=2 -d=reverse_shared_pubkey+sub_sign+parent_sign`
+ - 上级获得shared_pubkey的内存序列：`reversehex shared_pubkey`
+ - 上级将reverse_shared_pubkey，sub_sign，parent_sign，放到交易的vchData字段，发起“绑定关系交易”: `sendfrom parent_address sub_address 0.01 -f=forkid -type=2 -d=reverse_shared_pubkey+sub_sign+parent_sign`
