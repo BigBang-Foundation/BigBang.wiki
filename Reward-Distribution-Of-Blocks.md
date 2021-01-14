@@ -47,3 +47,38 @@
         |_______|_______|_______|_______|_______|_______|_______|_______|_______|_______|_______|_______|
 （token） 12.95%  11.82%  10.68%   9.55%   8.41%   7.27%   6.13%   4.99%   3.85%   2.71%   1.57%     1%
 ```
+
+## Plan of New Coinbase by Community Vote
+Total token:
+ - In 20 years, the total amount of tokens for block issuance is 1 billion
+   + 1 to 5 months: CPoW about 20% 
+   + 6 to 16 months: the first section of CPoW+EDPoS about 24%
+   + 17 to 240 months: the second section of CPoW+EDPoS about 56%
+ - After 20 years, the growth rate of CPoW + EDPoS is about 1% per year
+
+The description of block reward within 20 years
+ - CPoW section reward: 201,528,000 token
+ - The first section of EDPoS+CPoW reward: 249,048,000
+ - The second section of EDPoS+CPoW reward: 583,200,000
+ - The total in 20 years reward: 1,033,776,000
+ - CPoW：for 5 months, reduction 110/block per one month
+   + [1st month, 2nd month): 4.82% of total, coinbase 1153/block
+   + [2nd month, 3rd month): 4.36% of total, coinbase 1043/block = 1153/block - 110/block
+   + [3rd month, 4th month): 3.9% of total, coinbase 933/block = 1043/block - 110/block
+   + [4th month, 5th month): 3.44% of total, coinbase 823/block = 933/block  - 110/block
+   + [5th month, 6th month): 2.98% of total, coinbase 713/block = 823/block  - 110/block
+ - The first section of EDPoS+CPoW: for 10 months, begin with 603/block, reduction 53/block per 5 months
+   + [6th month, 11th month): 12.6% of total, coinbase 603/block = 713/block - 110/block
+   + [11th month, 16th month): 11.49% of total, coinbase 550/block = 603/block - 53/block
+ - The second section of EDPoS+CPoW: for 225 months, begin with 100/block(old coinbase / 5), reduction 10/block per 25 months
+   + [16th month, 41st month): 10.45% of total, coinbase 100/block = (550/block - 53/block) / 5
+   + [41st month, 66th month): 9.4% of total, coinbase 90/block = 100/block - 10/block
+   + [66th month, 91st month)：8.36% of total, coinbase 80/block = 90/block - 10/block
+   + [91st month, 116th month)：7.31% of total, coinbase 70/block = 80/block - 10/block
+   + [116th month, 141st month)：6.27% of total, coinbase 60/block = 70/block - 10/block
+   + [141st month, 166th month)：5.22% of total, coinbase 50/block = 60/block - 10/block
+   + [166th month, 191st month)：4.18% of total, coinbase 40/block = 50/block - 10/block
+   + [191st month, 216th month)：3.13% of total, coinbase 30/block = 40/block - 10/block
+   + [216th month, 241st month)：2.09% of total, coinbase 20/block = 30/block - 10/block
+   + [241st month, ∞)：increase 1% per year, coinbase 10/block = 20/block - 10/block
+ - Assume 30 days per month
