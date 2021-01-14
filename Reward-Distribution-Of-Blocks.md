@@ -54,7 +54,7 @@ Total token:
    + 1 to 5 months: CPoW about 20% 
    + 6 to 16 months: the first section of CPoW+EDPoS about 24%
    + 17 to 240 months: the second section of CPoW+EDPoS about 56%
- - After 20 years, the growth rate of CPoW + EDPoS is about 1% per year
+ - After 20 years, the growth rate of CPoW + EDPoS is about 0.5% per year
 
 The description of block reward within 20 years
  - CPoW section reward: 201,528,000 token
@@ -80,5 +80,5 @@ The description of block reward within 20 years
    + [166th month, 191st month)：4.18% of total, coinbase 40/block = 50/block - 10/block
    + [191st month, 216th month)：3.13% of total, coinbase 30/block = 40/block - 10/block
    + [216th month, 241st month)：2.09% of total, coinbase 20/block = 30/block - 10/block
-   + [241st month, ∞)：increase 1% per year, coinbase 10/block = 20/block - 10/block
+   + [241st month, ∞)：increase 0.5% per year, coinbase 10/block = 20/block - 10/block
  - Assume 30 days per month
