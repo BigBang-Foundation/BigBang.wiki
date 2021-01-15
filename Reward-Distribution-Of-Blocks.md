@@ -71,7 +71,7 @@ The description of block reward within 20 years
    + [6th month, 11th month): 12.6% of total, coinbase 603/block = 713/block - 110/block
    + [11th month, 16th month): 11.49% of total, coinbase 550/block = 603/block - 53/block
  - The second section of EDPoS+CPoW: for 225 months, begin with 100/block(old coinbase / 5), reduction 10/block per 25 months
-   + [16th month, 41st month): 10.45% of total, coinbase 100/block = (550/block - 53/block) / 5
+   + [16th month, 41st month): 10.45% of total, coinbase 100/block ≈ (550/block - 53/block) / 5
    + [41st month, 66th month): 9.4% of total, coinbase 90/block = 100/block - 10/block
    + [66th month, 91st month)：8.36% of total, coinbase 80/block = 90/block - 10/block
    + [91st month, 116th month)：7.31% of total, coinbase 70/block = 80/block - 10/block
